@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+
+  --color-cream: #f6f4ec;
+  --color-paper: #fffdf7;
+  --color-ink: #1d2a1f;
+  --color-muted: #5f6b5f;
+  --color-line: #e3dfd0;
+
+  --color-avo-50: #f2f7e6;
+  --color-avo-100: #e1edc4;
+  --color-avo-200: #c8de94;
+  --color-avo-400: #8bb04f;
+  --color-avo-600: #4f7a2c;
+  --color-avo-800: #2f4a1c;
+  --color-pit: #7a4b2a;
+
+  --color-low: #3d8b4a;
+  --color-mid: #c98f1c;
+  --color-high: #c2512e;
+}
+
+html {
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.card {
+  @apply rounded-2xl border border-line bg-paper p-5 shadow-[0_1px_0_rgba(29,42,31,0.04)];
+}
+
+.label {
+  @apply text-xs font-medium uppercase tracking-wider text-muted;
+}
+
+.prose-chat strong {
+  @apply font-semibold text-ink;
+}
