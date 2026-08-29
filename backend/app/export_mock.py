@@ -8,7 +8,8 @@ Writes web/public/mock/{cities.json, model.json, city/<slug>.json}.
 import json
 from pathlib import Path
 
-from .engine import ROOT, get_engine
+from .core.config import BACKEND_ROOT as ROOT
+from .domain.engine import get_engine
 
 OUT = ROOT.parent / "web" / "public" / "mock"
 

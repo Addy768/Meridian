@@ -1,0 +1,150 @@
+"""Response and request models — the public API contract."""
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Tier = Literal["Low", "Medium", "High"]
+
+
+class CitySummary(BaseModel):
+    name: str
+    slug: str
+    city: str
+    country: str
+    score: float
+    tier: Tier
+    monthly: int
+    salary: int
+
+
+class Contribution(BaseModel):
+    feature: str
+    label: str
+    value: float
+    index: float
+
+
+class ModelOutput(BaseModel):
+    score: float
+    tier: Tier
+    tier_probabilities: dict[Tier, float]
+    baseline: float
+    contributions: list[Contribution]
+
+
+class Component(BaseModel):
+    weight: float
+    value: float | None
+
+
+class IndexScore(BaseModel):
+    score: float
+    tier: Tier
+    components: dict[str, Component]
+
+
+class Forecast(BaseModel):
+    date: str
+    max_c: float
+    min_c: float
+    condition: str
+
+
+class Weather(BaseModel):
+    lat: float | None = None
+    lon: float | None = None
+    temp_c: float
+    feels_like_c: float
+    humidity: float
+    wind_kph: float
+    precip_mm: float
+    condition: str
+    aqi: float | None
+    comfort: float
+    forecast: list[Forecast]
+    source: str
+
+
+class Article(BaseModel):
+    title: str
+    url: str | None
+    source: str
+    published: str | None
+    sentiment: float
+
+
+class Channel(BaseModel):
+    articles: list[Article]
+    sentiment: float | None
+
+
+class News(BaseModel):
+    sentiment: float | None
+    article_count: int
+    categories: dict[str, Channel]
+
+
+class CityProfile(BaseModel):
+    name: str
+    slug: str
+    city: str
+    country: str
+    source: Literal["dataset", "estimated"]
+    salary: int
+    monthly: int
+    breakdown: dict[str, int]
+    rank: int
+    of: int
+    prices: dict[str, float]
+    model: ModelOutput
+    purchasing_power: float
+
+
+class CitySnapshot(CityProfile):
+    weather: Weather | None
+    news: News | None
+    index: IndexScore
+
+
+class HouseholdInputs(BaseModel):
+    adults: int = Field(1, ge=1, le=4)
+    kids: int = Field(0, ge=0, le=6)
+    cars: int = Field(0, ge=0, le=3)
+    housing: Literal["rent", "buy"] = "rent"
+    area: Literal["centre", "outside"] = "centre"
+
+
+class Household(BaseModel):
+    inputs: HouseholdInputs
+    lines: dict[str, int]
+    total: int
+    range: tuple[int, int]
+    local_income: int
+    income_share: float | None
+
+
+class Comparison(BaseModel):
+    a: CitySnapshot
+    b: CitySnapshot
+
+
+class ChatRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=100)
+    message: str = Field(min_length=1, max_length=2000)
+    city: str | None = None
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    city: str | None = None
+    slug: str | None = None
+    household: Household | None = None
+
+
+class Health(BaseModel):
+    ok: bool
+    version: str
+    gemini: bool
+    weather_source: str
+    news_source: str

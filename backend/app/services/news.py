@@ -10,7 +10,7 @@ from email.utils import parsedate_to_datetime
 import httpx
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
-from ..config import get_settings
+from ..core.config import get_settings
 
 _vader = SentimentIntensityAnalyzer()
 

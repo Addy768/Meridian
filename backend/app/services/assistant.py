@@ -3,7 +3,7 @@
 import json
 import re
 
-from ..config import get_settings
+from ..core.config import get_settings
 
 _client = None
 

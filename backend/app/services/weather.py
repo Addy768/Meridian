@@ -7,7 +7,7 @@ import math
 
 import httpx
 
-from ..config import get_settings
+from ..core.config import get_settings
 
 WMO = {
     0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog",

@@ -1,25 +1,7 @@
 import httpx
-import pytest
-from fastapi.testclient import TestClient
 
-import app.main as main
+from app.core.config import get_settings
 from app.services import news
-
-
-async def no_weather(city):
-    return None
-
-
-async def neutral_news(city):
-    return {"sentiment": 0.0, "article_count": 0, "categories": {}}
-
-
-@pytest.fixture
-def client(monkeypatch):
-    monkeypatch.setattr(main, "get_weather", no_weather)
-    monkeypatch.setattr(main, "get_news", neutral_news)
-    main.live_cache._store.clear()
-    return TestClient(main.app)
 
 
 def test_cities(client):
@@ -49,7 +31,7 @@ def test_household_grows_with_family(client):
 
 
 def test_unknown_city_without_gemini(client, monkeypatch):
-    monkeypatch.setattr(main.settings, "gemini_api_key", None)
+    monkeypatch.setattr(get_settings(), "gemini_api_key", None)
     assert client.get("/api/city/atlantis").status_code == 404
 
 
