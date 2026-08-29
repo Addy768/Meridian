@@ -1,121 +1,101 @@
-# Avocado 🥑 — plan your next move
+# Meridian
 
-Affordability intelligence for 160 major cities. Avocado rolls rent, groceries, dining, transit, utilities, live weather and local news sentiment into the **AvoScore**, a 0–10 index of how financially livable a city is.
+**Find where life fits.** Meridian charts the true cost of living in 160 cities — rent, groceries, dining, transit, utilities, live weather and the local news mood — into one 0–10 score: the **Meridian Index**.
 
-| AvoScore | Meaning |
+| Index | Tier |
 |---|---|
-| 0 – 3.9 | Low cost |
-| 4 – 7.4 | Mid cost |
-| 7.5 – 10 | Expensive |
+| 0.0 – 3.9 | Accessible |
+| 4.0 – 7.4 | Balanced |
+| 7.5 – 10 | Premium |
 
-## Features
+## Experience
 
-- **City search** with autocomplete across 160 cities, plus Gemini estimates for cities outside the dataset
-- **City dashboard**: AvoScore gauge, rank, purchasing power, news mood
-- **Household budget calculator**: adults, kids, cars, rent vs. buy, downtown vs. suburbs, % of local take-home pay
-- **Why this score**: per-feature SHAP contributions from the XGBoost model
-- **Live signals**: weather + 5-day forecast + air quality, categorised news (safety, housing & economy, transit, events) with VADER sentiment
-- **Compare** any two cities side by side
-- **Ask Avocado** chat: understands "2 adults, a kid, buying in the suburbs, compare to Berlin" and updates the calculator
-- **How it works** page with live model metrics
+| Route | What it is |
+|---|---|
+| `/` | Scroll journey through a WebGL tunnel: six chapters explaining cost, the index, live signals, households and the atlas |
+| `/atlas` | Star map of every city (monthly cost × purchasing power) plus a sortable, filterable index |
+| `/city/[slug]` | Observatory view: index dial with radiating cost spokes, household budget console, index drivers, signal composition, tier confidence, live conditions, local news channels |
+| `/compare` | Two dials on one line, mirrored category spend, household presets across both cities, pay and conditions |
+| `/method` | Pipeline, blend formula, feature importance, held-out metrics, sources |
+| Guide (`Ctrl K`) | Command bar on every page; understands "2 adults and a kid buying in the suburbs, compare to Toronto" and drives the budget console |
 
 ## Stack
 
 | Layer | Tech |
 |---|---|
-| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
-| Backend | FastAPI, Python 3.11+ |
-| ML | XGBoost regressor, scikit-learn logistic regression, pandas |
-| Signals | WeatherAPI.com / Open-Meteo, NewsData.io / Google News RSS, VADER |
-| AI | Google Gemini (`google-genai`) |
+| Web | Next.js 16, React 19, TypeScript, Tailwind CSS 4, three.js (custom shaders), Space Grotesk / Space Mono |
+| API | FastAPI, Python 3.11+ |
+| ML | XGBoost regressor + logistic-regression tier classifier, pandas, scikit-learn |
+| Signals | WeatherAPI.com / Open-Meteo, NewsData.io / Google News RSS, VADER sentiment |
+| AI | Google Gemini |
 
-Every API key is optional: without keys Avocado uses Open-Meteo and Google News RSS, and the chat answers with a data-driven template instead of Gemini.
+## Data modes
 
-## AvoScore model
+The web app reads through one layer (`web/src/lib/data.ts`), switched by `NEXT_PUBLIC_DATA_SOURCE`:
 
-1. **Features** (`backend/app/ml/features.py`): 55 raw prices are rolled up into monthly single-adult spend per category, then into 8 indices: rent, price-to-income, groceries, dining, transit, utilities, lifestyle, purchasing power. Indices are log-scaled and min-max normalised.
-2. **Target**: percentile blend of absolute monthly cost (65%) and cost burden vs. local salary (35%), scaled to 0–10.
-3. **XGBoost regressor** predicts the continuous score; **logistic regression** independently predicts the Low / Medium / High tier.
-4. **Weighted ensemble**:
+- **`mock`** (default) — runs entirely in the browser. City prices and model output are real, exported from the trained backend into `web/public/mock`. Weather, news and chat are deterministic simulations, and the HUD shows **Sim feed**.
+- **`api`** — talks to the FastAPI backend with the same response shapes. The HUD shows **Live**.
 
-```
-AvoScore = 0.70·XGBoost + 0.15·news_sentiment + 0.10·weather_comfort + 0.05·purchasing_power
-```
+Regenerate mock data after retraining: `npm run mock:export` (from `web/`).
 
-Each live signal is expressed on the model's 0–10 scale as the model score nudged by that signal, so neutral conditions leave the score unchanged. Missing signals are dropped and the weights re-normalised.
-
-Retrain with `python -m app.ml.train`. This writes `artifacts/avoscore.joblib` and `artifacts/metrics.json`. Held-out performance at last training: R² 0.86, MAE 0.76, tier accuracy 88%.
-
-## Run locally
-
-### Backend
+## Run
 
 ```bash
+# Web (mock mode — no backend needed)
+cd web
+npm install
+copy .env.example .env.local      # macOS/Linux: cp
+npm run dev                        # http://localhost:3000
+
+# API (for live mode)
 cd backend
-python -m venv .venv
-.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+python -m venv .venv && .venv\Scripts\activate
 pip install -r requirements-dev.txt
-copy .env.example .env          # macOS/Linux: cp — keys are optional
-python -m app.ml.train          # regenerate artifacts for your library versions
+copy .env.example .env             # keys optional
+python -m app.ml.train
 uvicorn app.main:app --reload --port 8000
 ```
 
-API docs: http://localhost:8000/docs · Tests: `pytest`
+Then set `NEXT_PUBLIC_DATA_SOURCE=api` in `web/.env.local`. Or run both with `docker compose up --build`.
 
-### Frontend
+## The Meridian Index
 
-```bash
-cd frontend
-npm install
-copy .env.local.example .env.local
-npm run dev
+1. 55 prices per city roll up into a single-adult monthly basket across six categories.
+2. Eight log-scaled features: rent, price-to-income, groceries, dining, transit, utilities, lifestyle, purchasing power.
+3. XGBoost predicts a 0–10 cost score (held-out R² 0.86, MAE 0.76); a logistic classifier independently predicts the tier (88% accuracy).
+4. Live signals nudge the score:
+
+```
+index = 0.70·cost_model + 0.15·news_mood + 0.10·weather_comfort + 0.05·purchasing_power
 ```
 
-Open http://localhost:3000.
-
-### Docker
-
-```bash
-docker compose up --build
-```
+Each signal is expressed on the model's scale, so neutral conditions leave the score unchanged; missing signals drop out and weights re-normalise.
 
 ## API
 
-| Method | Path | Description |
+| Method | Path | |
 |---|---|---|
-| GET | `/api/health` | Status and active data sources |
-| GET | `/api/cities` | All cities with base score, tier and monthly cost |
-| GET | `/api/city/{name}` | Full snapshot: costs, model output, AvoScore, weather, news |
-| GET | `/api/city/{name}/household?adults=&kids=&cars=&housing=rent\|buy&area=centre\|outside` | Household budget |
+| GET | `/api/health` | Status and active sources |
+| GET | `/api/cities` | All cities: score, tier, monthly cost, salary |
+| GET | `/api/city/{name}` | Snapshot: costs, model output, `index`, weather, news |
+| GET | `/api/city/{name}/household` | `adults, kids, cars, housing=rent\|buy, area=centre\|outside` |
 | GET | `/api/compare?a=&b=` | Two snapshots |
-| GET | `/api/model` | Training metrics and feature importance |
-| POST | `/api/chat` | `{session_id, message, city?}` → reply, detected city, household estimate |
+| GET | `/api/model` | Training metrics, feature importance |
+| POST | `/api/chat` | `{session_id, message, city?}` → reply, city, household |
 
-## Deploy
-
-- **Backend → Cloud Run**: `gcloud run deploy avocado-api --source backend --set-env-vars CORS_ORIGINS=https://your-site.vercel.app,GEMINI_API_KEY=...`
-- **Frontend → Vercel**: root directory `frontend`, env `NEXT_PUBLIC_API_URL=https://<cloud-run-url>`
-
-## Project structure
+## Structure
 
 ```
+web/
+  src/app/            /, /atlas, /city/[slug], /compare, /method
+  src/gl/Tunnel.tsx   three.js tunnel: star dust, circuit strands, pulses, core
+  src/components/     Hud, CommandBar, CitySearch, IndexRing, Panel, Reveal, city/*, atlas/*
+  src/lib/            data layer, mock simulation, types, store, formatting
+  public/mock/        exported model output (160 cities)
 backend/
-  app/
-    main.py              FastAPI routes
-    engine.py            data, inference, ensemble, household estimates
-    config.py            env settings
-    ml/features.py       feature engineering
-    ml/train.py          training script
-    services/weather.py  WeatherAPI / Open-Meteo + comfort score
-    services/news.py     NewsData / Google News + VADER
-    services/assistant.py Gemini chat, intent extraction, city estimation
-  data/cities.csv        160 cities × 55 prices (USD)
-  artifacts/             trained model + metrics
-  tests/
-frontend/src/
-  app/                   /, /city/[slug], /compare, /method
-  components/            AvoScoreRing, HouseholdCalculator, ScoreDrivers, NewsFeed, ChatPanel, …
-  lib/api.ts             typed API client
+  app/                FastAPI, engine, ML, weather/news/assistant services, export_mock
+  data/cities.csv     160 cities × 55 prices (USD)
+  artifacts/          trained model + metrics
 ```
 
-Figures are planning estimates from crowd-sourced data, not quotes.
+Figures are planning estimates from crowd-sourced prices, not quotes.

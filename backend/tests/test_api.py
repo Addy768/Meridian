@@ -31,14 +31,14 @@ def test_cities(client):
 def test_city_snapshot(client):
     d = client.get("/api/city/toronto").json()
     assert d["name"] == "Toronto, Canada"
-    assert d["avoscore"]["tier"] == "High"
-    assert d["avoscore"]["components"]["weather"]["value"] is None
+    assert d["index"]["tier"] == "High"
+    assert d["index"]["components"]["weather"]["value"] is None
     assert abs(sum(d["model"]["tier_probabilities"].values()) - 1) < 0.01
 
 
 def test_expensive_beats_cheap(client):
-    zurich = client.get("/api/city/zurich").json()["avoscore"]["score"]
-    delhi = client.get("/api/city/delhi").json()["avoscore"]["score"]
+    zurich = client.get("/api/city/zurich").json()["index"]["score"]
+    delhi = client.get("/api/city/delhi").json()["index"]["score"]
     assert zurich > delhi + 4
 
 

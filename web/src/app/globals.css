@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-void: #050507;
+  --color-abyss: #080b14;
+  --color-deep: #0c1224;
+  --color-panel: #0e1528;
+  --color-edge: #1a2442;
+  --color-ice: #dce9ff;
+  --color-haze: #8592b3;
+  --color-dim: #4d5878;
+  --color-pulse: #3d6bff;
+  --color-glow: #7fa8ff;
+
+  --color-low: #5ee6f0;
+  --color-mid: #b29bff;
+  --color-high: #ff7a93;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  background: var(--color-void);
+  color: var(--color-ice);
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--color-pulse);
+  color: white;
+}
+
+/* Thin electric scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-pulse) transparent;
+}
+
+@utility hud {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-haze);
+}
+
+@utility glass {
+  background: color-mix(in srgb, var(--color-panel) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-glow) 14%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+@utility glow-text {
+  text-shadow: 0 0 24px color-mix(in srgb, var(--color-glow) 45%, transparent);
+}
+
+@utility hairline {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-glow) 35%, transparent), transparent);
+  height: 1px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rise {
+  animation: rise 0.9s var(--ease-out-expo) both;
+}
+
+.caret::after {
+  content: "_";
+  animation: blink 1s steps(1) infinite;
+  color: var(--color-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "rows": 160,
+  "regressor": {
+    "mae": 0.7591799734115601,
+    "r2": 0.8616946370520432
+  },
+  "classifier": {
+    "accuracy": 0.875,
+    "per_class": {
+      "Low": {
+        "precision": 0.933,
+        "recall": 0.875,
+        "f1-score": 0.903,
+        "support": 16.0
+      },
+      "Medium": {
+        "precision": 0.8,
+        "recall": 0.857,
+        "f1-score": 0.828,
+        "support": 14.0
+      },
+      "High": {
+        "precision": 0.9,
+        "recall": 0.9,
+        "f1-score": 0.9,
+        "support": 10.0
+      }
+    }
+  },
+  "feature_importance": {
+    "rent_index": 0.25990524888038635,
+    "grocery_index": 0.25742676854133606,
+    "lifestyle_index": 0.1908692717552185,
+    "transport_index": 0.15843258798122406,
+    "purchasing_power": 0.0650576800107956,
+    "price_to_income": 0.041114091873168945,
+    "utilities_index": 0.016111373901367188,
+    "restaurant_index": 0.011083048768341541
+  }
+}

@@ -1,0 +1,55 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { data } from "./data";
+import type { CitySummary } from "./types";
+
+export function useCities() {
+  const [cities, setCities] = useState<CitySummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    data.cities().then(setCities).catch((e: Error) => setError(e.message));
+  }, []);
+  return { cities, error };
+}
+
+export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
+  const [state, setState] = useState<{ data: T | null; error: string | null; loading: boolean }>({
+    data: null,
+    error: null,
+    loading: true,
+  });
+  useEffect(() => {
+    let live = true;
+    setState((s) => ({ ...s, loading: true, error: null }));
+    fn()
+      .then((d) => live && setState({ data: d, error: null, loading: false }))
+      .catch((e: Error) => live && setState({ data: null, error: e.message, loading: false }));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return state;
+}
+
+/** Counts up to a number for instrument-style readouts. */
+export function useCountUp(target: number, duration = 1200) {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setValue(target);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min((now - start) / duration, 1);
+      setValue(target * (1 - Math.pow(1 - t, 4)));
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target, duration]);
+  return value;
+}

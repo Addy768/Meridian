@@ -1,4 +1,4 @@
-"""AvoScore engine: city data, model inference, ensemble and household estimates."""
+"""Meridian Index engine: city data, model inference, ensemble and household estimates."""
 
 import re
 import unicodedata
@@ -26,7 +26,7 @@ def slugify(name: str) -> str:
 class Engine:
     def __init__(self) -> None:
         self.df = pd.read_csv(ROOT / "data" / "cities.csv")
-        bundle = joblib.load(ROOT / "artifacts" / "avoscore.joblib")
+        bundle = joblib.load(ROOT / "artifacts" / "meridian.joblib")
         self.norm = Normalizer(**bundle["normalizer"])
         self.xgb = bundle["xgb"]
         self.clf = bundle["clf"]
@@ -65,6 +65,7 @@ class Engine:
                     "score": round(score, 1),
                     "tier": tier_for(score),
                     "monthly": round(float(self.spend.iloc[i].sum())),
+                    "salary": round(float(row["salary"])),
                 }
             )
         return rows
@@ -167,8 +168,8 @@ class Engine:
     # ---- ensemble -----------------------------------------------------
 
     @staticmethod
-    def avoscore(profile: dict, sentiment: float | None, comfort: float | None) -> dict:
-        """AvoScore = 0.70·model + 0.15·sentiment + 0.10·weather + 0.05·purchasing power.
+    def meridian_index(profile: dict, sentiment: float | None, comfort: float | None) -> dict:
+        """Index = 0.70·model + 0.15·sentiment + 0.10·weather + 0.05·purchasing power.
 
         Each live signal is expressed on the model's 0–10 scale as the model score
         nudged by that signal, so neutral conditions leave the score unchanged.

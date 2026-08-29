@@ -15,7 +15,7 @@ from .services.news import get_news
 from .services.weather import get_weather
 
 settings = get_settings()
-app = FastAPI(title="Avocado API", version="1.0.0")
+app = FastAPI(title="Meridian API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -61,7 +61,7 @@ async def snapshot(query: str, live: bool = True) -> dict:
     return {
         **profile,
         **signals,
-        "avoscore": get_engine().avoscore(profile, sentiment, comfort),
+        "index": get_engine().meridian_index(profile, sentiment, comfort),
     }
 
 

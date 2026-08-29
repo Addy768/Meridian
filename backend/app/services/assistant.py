@@ -135,7 +135,7 @@ Be realistic and specific to the city.""",
 def _context(snapshot: dict, household: dict | None) -> str:
     slim = {
         "city": snapshot["name"],
-        "avoscore": snapshot["avoscore"],
+        "index": snapshot["index"],
         "model_tier_probabilities": snapshot["model"]["tier_probabilities"],
         "top_drivers": snapshot["model"]["contributions"][:4],
         "single_adult_monthly_usd": snapshot["breakdown"],
@@ -157,10 +157,10 @@ def _context(snapshot: dict, household: dict | None) -> str:
 
 
 def _fallback_reply(snapshot: dict, household: dict | None, compare: dict | None) -> str:
-    av = snapshot["avoscore"]
+    av = snapshot["index"]
     drivers = " and ".join(d["label"].lower() for d in snapshot["model"]["contributions"][:2] if d["value"] > 0)
     lines = [
-        f"{snapshot['city']} scores **{av['score']}/10** on the AvoScore ({av['tier'].lower()} cost), "
+        f"{snapshot['city']} scores **{av['score']}/10** on the Meridian Index ({ {'Low': 'accessible', 'Medium': 'balanced', 'High': 'premium'}[av['tier']] }), "
         f"ranking #{snapshot['rank']} most expensive of {snapshot['of']} cities.",
         f"A single adult should budget about **${snapshot['monthly']:,}/month**"
         + (f", driven mostly by {drivers}." if drivers else "."),
@@ -182,7 +182,7 @@ def _fallback_reply(snapshot: dict, household: dict | None, compare: dict | None
     if compare:
         diff = snapshot["monthly"] - compare["monthly"]
         lines.append(
-            f"Compared with {compare['city']} (AvoScore {compare['avoscore']['score']}), "
+            f"Compared with {compare['city']} (index {compare['index']['score']}), "
             f"{snapshot['city']} is about ${abs(diff):,}/month {'more' if diff > 0 else 'less'} expensive for one adult."
         )
     if snapshot.get("weather"):
@@ -208,9 +208,9 @@ async def chat_reply(
 
     convo = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in history[-8:])
     raw = await _generate(
-        f"""You are Avocado, a friendly relocation & affordability guide.
+        f"""You are the Meridian guide, a calm, precise relocation & cost-of-living navigator.
 Answer using ONLY the data below where numbers are concerned; all money is USD/month.
-AvoScore is 0–10 (≤3 low cost, 4–7 mid, 8+ expensive). Be concise (under 170 words),
+The Meridian Index is 0–10 (under 4 Accessible, 4–7.4 Balanced, 7.5+ Premium). Be concise (under 170 words),
 use short paragraphs or bullets, bold key numbers, and never mention models or JSON.
 If no city is known, ask which city they're considering.
 
@@ -219,7 +219,7 @@ DATA: {prompt_ctx}
 CONVERSATION:
 {convo}
 USER: {message}
-AVOCADO:""",
+MERIDIAN:""",
         temperature=0.6,
     )
     if raw:

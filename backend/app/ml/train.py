@@ -1,8 +1,8 @@
-"""Train the AvoScore models.
+"""Train the Meridian Index models.
 
     python -m app.ml.train
 
-Produces artifacts/avoscore.joblib and artifacts/metrics.json.
+Produces artifacts/meridian.joblib and artifacts/metrics.json.
 """
 
 import json
@@ -86,7 +86,7 @@ def main() -> None:
     clf.fit(X, tiers)
 
     OUT.mkdir(exist_ok=True)
-    joblib.dump({"normalizer": norm.to_dict(), "xgb": xgb, "clf": clf}, OUT / "avoscore.joblib")
+    joblib.dump({"normalizer": norm.to_dict(), "xgb": xgb, "clf": clf}, OUT / "meridian.joblib")
     (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2))
     print(json.dumps(metrics, indent=2))
 
