@@ -7,13 +7,12 @@ from ..domain.engine import get_engine
 from ..domain.index import meridian_index
 from ..domain.text import slugify
 from ..services import assistant
-from ..services.cache import TTLCache
+from ..core.cache import cached
+from ..core.config import get_settings
 from ..services.news import get_news
 from ..services.weather import get_weather
-from ..core.config import get_settings
 
-live_cache = TTLCache(get_settings().cache_ttl_seconds)
-estimate_cache = TTLCache(60 * 60 * 24)
+ESTIMATE_TTL = 7 * 86400
 
 
 async def resolve_profile(query: str) -> dict:
@@ -22,7 +21,7 @@ async def resolve_profile(query: str) -> dict:
     if idx is not None:
         return engine.profile(idx)
 
-    est = await estimate_cache.get_or_set(f"est:{slugify(query)}", lambda: assistant.estimate_city(query))
+    est = await cached(f"estimate:{slugify(query)}", ESTIMATE_TTL, lambda: assistant.estimate_city(query))
     if not est:
         raise NotFound(f"'{query}' isn't in the atlas. Add a GEMINI_API_KEY to estimate cities outside it.")
     return engine.profile_from_estimate(query.strip().title(), est)
@@ -36,7 +35,8 @@ async def fetch_signals(name: str) -> dict:
 async def snapshot(query: str, live: bool = True) -> dict:
     profile = await resolve_profile(query)
     if live:
-        signals = await live_cache.get_or_set(f"live:{profile['slug']}", lambda: fetch_signals(profile["name"]))
+        ttl = get_settings().cache_ttl_seconds
+        signals = await cached(f"signals:{profile['slug']}", ttl, lambda: fetch_signals(profile["name"]))
     else:
         signals = {"weather": None, "news": None}
 

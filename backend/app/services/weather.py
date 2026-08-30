@@ -8,6 +8,7 @@ import math
 import httpx
 
 from ..core.config import get_settings
+from ..core.http import get_client
 
 WMO = {
     0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog",
@@ -135,9 +136,9 @@ async def _weatherapi(client: httpx.AsyncClient, city: str, key: str) -> dict | 
 async def get_weather(city: str) -> dict | None:
     key = get_settings().weatherapi_key
     try:
-        async with httpx.AsyncClient(timeout=8) as client:
-            wx = await _weatherapi(client, city, key) if key else None
-            wx = wx or await _open_meteo(client, city)
+        client = get_client()
+        wx = await _weatherapi(client, city, key) if key else None
+        wx = wx or await _open_meteo(client, city)
     except (httpx.HTTPError, KeyError, ValueError):
         return None
     if not wx:

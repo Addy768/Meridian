@@ -11,6 +11,7 @@ import httpx
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 from ..core.config import get_settings
+from ..core.http import get_client
 
 _vader = SentimentIntensityAnalyzer()
 
@@ -78,20 +79,20 @@ async def _newsdata(client: httpx.AsyncClient, city: str, query: str, key: str) 
 async def get_news(city: str) -> dict:
     key = get_settings().newsdata_api_key
 
-    async with httpx.AsyncClient(timeout=8, follow_redirects=True) as client:
+    client = get_client()
 
-        async def fetch(topic: str, query: str) -> tuple[str, list[dict]]:
-            try:
-                if key:
-                    try:
-                        return topic, await _newsdata(client, city, query, key)
-                    except httpx.HTTPError:
-                        pass
-                return topic, await _google_rss(client, city, query)
-            except (httpx.HTTPError, ET.ParseError):
-                return topic, []
+    async def fetch(topic: str, query: str) -> tuple[str, list[dict]]:
+        try:
+            if key:
+                try:
+                    return topic, await _newsdata(client, city, query, key)
+                except httpx.HTTPError:
+                    pass
+            return topic, await _google_rss(client, city, query)
+        except (httpx.HTTPError, ET.ParseError):
+            return topic, []
 
-        results = await asyncio.gather(*(fetch(t, q) for t, q in TOPICS.items()))
+    results = await asyncio.gather(*(fetch(t, q) for t, q in TOPICS.items()))
 
     categories = {}
     all_scores = []

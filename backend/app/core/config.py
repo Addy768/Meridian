@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     cache_ttl_seconds: int = 1800
     http_timeout_seconds: float = 8.0
+    database_path: str | None = None
 
     @field_validator("cors_origins", mode="before")
     @classmethod
