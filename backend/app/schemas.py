@@ -62,6 +62,7 @@ class Weather(BaseModel):
     condition: str
     aqi: float | None
     comfort: float
+    comfort_now: float | None = None
     forecast: list[Forecast]
     source: str
 

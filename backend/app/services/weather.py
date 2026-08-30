@@ -1,25 +1,49 @@
-"""Live weather + comfort score.
+"""Live conditions and a comfort score.
 
-Uses WeatherAPI.com when WEATHERAPI_KEY is set, otherwise Open-Meteo (no key).
+Uses WeatherAPI.com when WEATHERAPI_KEY is set, otherwise Open-Meteo (free, no key).
+Comfort blends the current reading with the forecast so one cold snap or a single
+rainy hour doesn't swing a city's index.
 """
 
+import logging
 import math
 
-import httpx
-
+from ..core import http
 from ..core.config import get_settings
-from ..core.http import get_client
+from .geo import geocode
+
+log = logging.getLogger(__name__)
 
 WMO = {
     0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog",
-    51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle", 61: "Light rain", 63: "Rain",
-    65: "Heavy rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow", 80: "Showers",
-    81: "Showers", 82: "Heavy showers", 95: "Thunderstorm", 96: "Thunderstorm", 99: "Thunderstorm",
+    51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle",
+    61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain",
+    71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Showers", 81: "Showers",
+    82: "Heavy showers", 85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm", 96: "Thunderstorm",
+    99: "Thunderstorm",
 }
+
+# US EPA PM2.5 (µg/m³, 24h) → AQI breakpoints
+PM25_BREAKPOINTS = [
+    (0.0, 9.0, 0, 50),
+    (9.1, 35.4, 51, 100),
+    (35.5, 55.4, 101, 150),
+    (55.5, 125.4, 151, 200),
+    (125.5, 225.4, 201, 300),
+    (225.5, 500.4, 301, 500),
+]
+
+
+def pm25_to_aqi(pm25: float) -> int:
+    c = max(0.0, math.floor(pm25 * 10) / 10)
+    for c_lo, c_hi, i_lo, i_hi in PM25_BREAKPOINTS:
+        if c <= c_hi:
+            return round((i_hi - i_lo) / (c_hi - c_lo) * (max(c, c_lo) - c_lo) + i_lo)
+    return 500
 
 
 def comfort_score(feels_c: float, humidity: float, wind_kph: float, precip_mm: float, aqi: float | None) -> float:
-    """0 (miserable) – 1 (ideal)."""
+    """0 (miserable) – 1 (ideal). Peaks around a 21 °C feels-like with moderate humidity."""
     temp = math.exp(-(((feels_c - 21) / 11) ** 2))
     hum = 1 - min(abs(humidity - 50) / 60, 0.6)
     wind = 1 - min(max(wind_kph - 15, 0) / 50, 0.5)
@@ -28,88 +52,83 @@ def comfort_score(feels_c: float, humidity: float, wind_kph: float, precip_mm: f
     return round(temp * 0.5 + hum * 0.15 + wind * 0.1 + rain * 0.1 + air * 0.15, 3)
 
 
-async def geocode(client: httpx.AsyncClient, city: str) -> dict | None:
-    parts = [p.strip() for p in city.split(",")]
-    name, country = parts[0], parts[-1] if len(parts) > 1 else None
-    r = await client.get(
-        "https://geocoding-api.open-meteo.com/v1/search",
-        params={"name": name, "count": 10, "language": "en"},
-    )
-    results = r.json().get("results") or []
-    if not results:
-        return None
-    if country:
-        for res in results:
-            if country.lower() in (res.get("country") or "").lower():
-                return res
-    return results[0]
+def blended_comfort(now: float, days: list[float]) -> float:
+    """40% right now, 60% the coming days."""
+    if not days:
+        return now
+    return round(0.4 * now + 0.6 * sum(days) / len(days), 3)
 
 
-async def _open_meteo(client: httpx.AsyncClient, city: str) -> dict | None:
-    geo = await geocode(client, city)
+async def _open_meteo(name: str) -> dict | None:
+    geo = await geocode(name)
     if not geo:
         return None
-    lat, lon = geo["latitude"], geo["longitude"]
-    wx = (
-        await client.get(
-            "https://api.open-meteo.com/v1/forecast",
-            params={
-                "latitude": lat,
-                "longitude": lon,
-                "current": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
-                "daily": "temperature_2m_max,temperature_2m_min,weather_code",
-                "forecast_days": 5,
-                "timezone": "auto",
-            },
-        )
-    ).json()
+    coords = {"latitude": geo["lat"], "longitude": geo["lon"]}
+    wx = await http.get_json(
+        "https://api.open-meteo.com/v1/forecast",
+        params={
+            **coords,
+            "current": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
+            "daily": "temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,"
+            "precipitation_sum,wind_speed_10m_max,weather_code",
+            "forecast_days": 5,
+            "timezone": "auto",
+        },
+    )
     try:
-        aq = (
-            await client.get(
-                "https://air-quality-api.open-meteo.com/v1/air-quality",
-                params={"latitude": lat, "longitude": lon, "current": "us_aqi"},
-            )
-        ).json()
+        aq = await http.get_json("https://air-quality-api.open-meteo.com/v1/air-quality", params={**coords, "current": "us_aqi"})
         aqi = aq.get("current", {}).get("us_aqi")
-    except httpx.HTTPError:
+    except Exception:
         aqi = None
 
-    cur = wx["current"]
-    daily = wx.get("daily", {})
-    forecast = [
-        {"date": d, "max_c": hi, "min_c": lo, "condition": WMO.get(code, "—")}
-        for d, hi, lo, code in zip(
-            daily.get("time", []),
-            daily.get("temperature_2m_max", []),
-            daily.get("temperature_2m_min", []),
-            daily.get("weather_code", []),
+    cur, d = wx["current"], wx.get("daily", {})
+    humidity = cur["relative_humidity_2m"]
+    forecast, day_comfort = [], []
+    for i, date in enumerate(d.get("time", [])):
+        forecast.append(
+            {
+                "date": date,
+                "max_c": d["temperature_2m_max"][i],
+                "min_c": d["temperature_2m_min"][i],
+                "condition": WMO.get(d["weather_code"][i], "—"),
+            }
         )
-    ]
+        feels = (d["apparent_temperature_max"][i] + d["apparent_temperature_min"][i]) / 2
+        day_comfort.append(comfort_score(feels, humidity, d["wind_speed_10m_max"][i], d["precipitation_sum"][i] / 4, aqi))
+
+    now = comfort_score(cur["apparent_temperature"], humidity, cur["wind_speed_10m"], cur["precipitation"], aqi)
     return {
-        "lat": lat,
-        "lon": lon,
+        "lat": geo["lat"],
+        "lon": geo["lon"],
         "temp_c": cur["temperature_2m"],
         "feels_like_c": cur["apparent_temperature"],
-        "humidity": cur["relative_humidity_2m"],
+        "humidity": humidity,
         "wind_kph": cur["wind_speed_10m"],
         "precip_mm": cur["precipitation"],
         "condition": WMO.get(cur["weather_code"], "—"),
         "aqi": aqi,
+        "comfort_now": now,
+        "comfort": blended_comfort(now, day_comfort),
         "forecast": forecast,
         "source": "open-meteo",
     }
 
 
-async def _weatherapi(client: httpx.AsyncClient, city: str, key: str) -> dict | None:
-    r = await client.get(
-        "https://api.weatherapi.com/v1/forecast.json",
-        params={"key": key, "q": city, "days": 5, "aqi": "yes"},
-    )
-    if r.status_code != 200:
+async def _weatherapi(name: str, key: str) -> dict | None:
+    resp = await http.get("https://api.weatherapi.com/v1/forecast.json", params={"key": key, "q": name, "days": 5, "aqi": "yes"})
+    if resp.status_code != 200:
+        log.warning("weatherapi %s for %s", resp.status_code, name)
         return None
-    data = r.json()
+    data = resp.json()
     cur = data["current"]
-    aqi = cur.get("air_quality", {}).get("pm2_5")
+    pm25 = cur.get("air_quality", {}).get("pm2_5")
+    aqi = pm25_to_aqi(pm25) if pm25 is not None else None
+    days = data["forecast"]["forecastday"]
+    now = comfort_score(cur["feelslike_c"], cur["humidity"], cur["wind_kph"], cur["precip_mm"], aqi)
+    day_comfort = [
+        comfort_score(d["day"]["avgtemp_c"], d["day"]["avghumidity"], d["day"]["maxwind_kph"], d["day"]["totalprecip_mm"] / 4, aqi)
+        for d in days
+    ]
     return {
         "lat": data["location"]["lat"],
         "lon": data["location"]["lon"],
@@ -119,29 +138,23 @@ async def _weatherapi(client: httpx.AsyncClient, city: str, key: str) -> dict | 
         "wind_kph": cur["wind_kph"],
         "precip_mm": cur["precip_mm"],
         "condition": cur["condition"]["text"],
-        "aqi": round(aqi * 4) if aqi is not None else None,  # rough PM2.5 → AQI scale
+        "aqi": aqi,
+        "comfort_now": now,
+        "comfort": blended_comfort(now, day_comfort),
         "forecast": [
-            {
-                "date": d["date"],
-                "max_c": d["day"]["maxtemp_c"],
-                "min_c": d["day"]["mintemp_c"],
-                "condition": d["day"]["condition"]["text"],
-            }
-            for d in data["forecast"]["forecastday"]
+            {"date": d["date"], "max_c": d["day"]["maxtemp_c"], "min_c": d["day"]["mintemp_c"], "condition": d["day"]["condition"]["text"]}
+            for d in days
         ],
         "source": "weatherapi",
     }
 
 
-async def get_weather(city: str) -> dict | None:
+async def get_weather(name: str) -> dict | None:
     key = get_settings().weatherapi_key
     try:
-        client = get_client()
-        wx = await _weatherapi(client, city, key) if key else None
-        wx = wx or await _open_meteo(client, city)
-    except (httpx.HTTPError, KeyError, ValueError):
+        if key and (wx := await _weatherapi(name, key)):
+            return wx
+        return await _open_meteo(name)
+    except Exception as exc:
+        log.warning("weather unavailable for %s: %s", name, exc)
         return None
-    if not wx:
-        return None
-    wx["comfort"] = comfort_score(wx["feels_like_c"], wx["humidity"], wx["wind_kph"], wx["precip_mm"], wx["aqi"])
-    return wx
