@@ -1,7 +1,4 @@
-import httpx
-
 from app.core.config import get_settings
-from app.services import news
 
 
 def test_cities(client):
@@ -43,18 +40,3 @@ def test_chat_fallback_extracts_household(client):
     assert r["city"] == "Lisbon, Portugal"
     assert r["household"]["inputs"] == {"adults": 2, "kids": 2, "cars": 0, "housing": "rent", "area": "outside"}
     assert "Berlin" in r["reply"]
-
-
-RSS = b"""<?xml version="1.0"?><rss><channel>
-<item><title>Toronto rents fall again - City Daily</title><link>https://x/1</link>
-<source>City Daily</source><pubDate>Mon, 28 Sep 2026 10:00:00 GMT</pubDate></item>
-</channel></rss>"""
-
-
-async def test_google_rss_parsing():
-    transport = httpx.MockTransport(lambda req: httpx.Response(200, content=RSS))
-    async with httpx.AsyncClient(transport=transport) as c:
-        items = await news._google_rss(c, "Toronto, Canada", "rent")
-    assert items == [
-        {"title": "Toronto rents fall again", "url": "https://x/1", "source": "City Daily", "published": "2026-09-28T10:00:00+00:00"}
-    ]

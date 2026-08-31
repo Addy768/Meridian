@@ -78,10 +78,12 @@ class Article(BaseModel):
 class Channel(BaseModel):
     articles: list[Article]
     sentiment: float | None
+    confidence: float = 0
 
 
 class News(BaseModel):
     sentiment: float | None
+    confidence: float = 0
     article_count: int
     categories: dict[str, Channel]
 
