@@ -116,6 +116,15 @@ class HouseholdInputs(BaseModel):
     cars: int = Field(0, ge=0, le=3)
     housing: Literal["rent", "buy"] = "rent"
     area: Literal["centre", "outside"] = "centre"
+    young_kids: int | None = Field(None, ge=0, le=6, description="Children under six (default: half, rounded up)")
+    earners: int | None = Field(None, ge=0, le=4, description="Adults earning the local average (default: up to two)")
+    down_payment: float = Field(0.2, ge=0.05, le=0.9)
+    mortgage_years: int = Field(25, ge=5, le=35)
+
+
+class Purchase(BaseModel):
+    price: int
+    down_payment: int
 
 
 class Household(BaseModel):
@@ -125,6 +134,8 @@ class Household(BaseModel):
     range: tuple[int, int]
     local_income: int
     income_share: float | None
+    bedrooms: int
+    purchase: Purchase | None = None
 
 
 class Comparison(BaseModel):

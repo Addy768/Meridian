@@ -38,5 +38,8 @@ def test_chat_fallback_extracts_household(client):
         json={"session_id": "t1", "message": "Moving with my wife and two kids, renting in the suburbs, compare to Berlin", "city": "Lisbon, Portugal"},
     ).json()
     assert r["city"] == "Lisbon, Portugal"
-    assert r["household"]["inputs"] == {"adults": 2, "kids": 2, "cars": 0, "housing": "rent", "area": "outside"}
+    inputs = r["household"]["inputs"]
+    assert {k: inputs[k] for k in ("adults", "kids", "cars", "housing", "area")} == {
+        "adults": 2, "kids": 2, "cars": 0, "housing": "rent", "area": "outside"
+    }
     assert "Berlin" in r["reply"]
