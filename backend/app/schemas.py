@@ -18,6 +18,17 @@ class CitySummary(BaseModel):
     salary: int
 
 
+class SimilarCity(CitySummary):
+    similarity: float
+
+
+class BudgetMatch(CitySummary):
+    household_total: int
+    income_share: float | None
+    headroom: int | None = None
+    savings_rate: float | None = None
+
+
 class Contribution(BaseModel):
     feature: str
     label: str

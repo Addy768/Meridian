@@ -34,6 +34,7 @@ class Engine:
         self.X = self.norm.transform(self.raw)
         self.base_scores = np.clip(self.xgb.predict(self.X), 0, 10)
         self.by_slug = {s: i for i, s in enumerate(self.df["slug"])}
+        self._profiles: dict[int, dict] = {}
 
     @property
     def names(self) -> list[str]:
@@ -95,6 +96,12 @@ class Engine:
         }
 
     def profile(self, i: int) -> dict:
+        """Static city profile (memoised; callers must not mutate it)."""
+        if i not in self._profiles:
+            self._profiles[i] = self._build_profile(i)
+        return self._profiles[i]
+
+    def _build_profile(self, i: int) -> dict:
         row = self.df.iloc[i]
         spend = self.spend.iloc[i]
         X = self.X.iloc[[i]]
