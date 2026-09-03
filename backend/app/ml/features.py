@@ -33,9 +33,21 @@ FEATURE_LABELS = {
 
 # Monthly quantities for one adult
 GROCERY_BASKET = {
-    "milk": 8, "bread": 8, "eggs": 2, "cheese": 1, "chicken": 3, "beef": 1,
-    "apples": 2, "bananas": 2, "oranges": 1, "tomatoes": 2, "potatoes": 2,
-    "onions": 1, "lettuce": 3, "rice": 2, "water_large": 8,
+    "milk": 8,
+    "bread": 8,
+    "eggs": 2,
+    "cheese": 1,
+    "chicken": 3,
+    "beef": 1,
+    "apples": 2,
+    "bananas": 2,
+    "oranges": 1,
+    "tomatoes": 2,
+    "potatoes": 2,
+    "onions": 1,
+    "lettuce": 3,
+    "rice": 2,
+    "water_large": 8,
 }
 
 

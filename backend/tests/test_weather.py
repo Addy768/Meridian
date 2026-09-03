@@ -11,13 +11,35 @@ AQ = "air-quality-api.open-meteo.com/v1/air-quality"
 
 AUSTINS = {
     "results": [
-        {"name": "Austin", "latitude": 43.6, "longitude": -92.9, "country": "United States", "admin1": "Minnesota", "population": 25000},
-        {"name": "Austin", "latitude": 30.27, "longitude": -97.74, "country": "United States", "admin1": "Texas", "population": 960000, "timezone": "America/Chicago"},
+        {
+            "name": "Austin",
+            "latitude": 43.6,
+            "longitude": -92.9,
+            "country": "United States",
+            "admin1": "Minnesota",
+            "population": 25000,
+        },
+        {
+            "name": "Austin",
+            "latitude": 30.27,
+            "longitude": -97.74,
+            "country": "United States",
+            "admin1": "Texas",
+            "population": 960000,
+            "timezone": "America/Chicago",
+        },
     ]
 }
 
 FORECAST = {
-    "current": {"temperature_2m": 22, "apparent_temperature": 21, "relative_humidity_2m": 50, "precipitation": 0, "weather_code": 1, "wind_speed_10m": 10},
+    "current": {
+        "temperature_2m": 22,
+        "apparent_temperature": 21,
+        "relative_humidity_2m": 50,
+        "precipitation": 0,
+        "weather_code": 1,
+        "wind_speed_10m": 10,
+    },
     "daily": {
         "time": ["2026-10-01", "2026-10-02"],
         "temperature_2m_max": [24, 30],

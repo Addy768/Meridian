@@ -1,10 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core import store as store_mod
-
 from app.api import snapshots
 from app.api.routes import chat
+from app.core import store as store_mod
 from app.main import app
 
 

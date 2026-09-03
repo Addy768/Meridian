@@ -31,7 +31,9 @@ def test_city_and_household_convert_money_only(client, fx_up):
 
     h = client.get("/api/city/toronto/household", params={"housing": "buy", "currency": "EUR"}).json()
     h_usd = client.get("/api/city/toronto/household", params={"housing": "buy"}).json()
-    assert h["total"] == round(h_usd["total"] * 0.9) and h["purchase"]["price"] == round(h_usd["purchase"]["price"] * 0.9)
+    assert h["total"] == round(h_usd["total"] * 0.9) and h["purchase"]["price"] == round(
+        h_usd["purchase"]["price"] * 0.9
+    )
     assert fx_up.count(FX) == 1  # rates cached
 
 

@@ -2,14 +2,13 @@
 
 import asyncio
 
+from ..core.cache import cached
+from ..core.config import get_settings
 from ..core.errors import NotFound
 from ..domain.engine import get_engine
 from ..domain.index import meridian_index
 from ..domain.text import slugify, split_city
-from ..services import assistant
-from ..core.cache import cached
-from ..core.config import get_settings
-from ..services import fx
+from ..services import assistant, fx
 from ..services.geo import geocode
 from ..services.news import get_news
 from ..services.weather import get_weather

@@ -155,7 +155,9 @@ class CityEstimate(BaseModel):
     sqm_buy_centre: float
 
 
-def plausible(est: CityEstimate, reference: dict[str, list[float]], country_ref: dict[str, list[float]] | None) -> dict | None:
+def plausible(
+    est: CityEstimate, reference: dict[str, list[float]], country_ref: dict[str, list[float]] | None
+) -> dict | None:
     """Clamp an LLM estimate into what the atlas says is possible.
 
     - Each figure must sit within [0.5 x min, 2 x max] of the atlas, else the estimate is rejected.
@@ -174,7 +176,9 @@ def plausible(est: CityEstimate, reference: dict[str, list[float]], country_ref:
     return out
 
 
-async def estimate_city(name: str, reference: dict[str, list[float]], country_ref: dict[str, list[float]] | None = None) -> dict | None:
+async def estimate_city(
+    name: str, reference: dict[str, list[float]], country_ref: dict[str, list[float]] | None = None
+) -> dict | None:
     est = await _generate_model(
         f"""Estimate the cost of living for ONE adult in "{name}", in US dollars per month (2025 prices).
 housing: 1-bedroom rent, blended city centre and suburbs; groceries; dining: eating out and coffee;

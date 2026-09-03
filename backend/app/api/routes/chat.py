@@ -46,7 +46,12 @@ async def chat(req: ChatRequest):
 
     city_name = intent.get("city") or req.city or state["city"]
     # On a city page, "compare to X" means X is the comparison, not a switch
-    if req.city and intent.get("city") and slugify(intent["city"]) != slugify(req.city) and COMPARE_WORDS.search(req.message):
+    if (
+        req.city
+        and intent.get("city")
+        and slugify(intent["city"]) != slugify(req.city)
+        and COMPARE_WORDS.search(req.message)
+    ):
         intent["compare_city"] = intent["city"]
         city_name = req.city
 
@@ -61,7 +66,9 @@ async def chat(req: ChatRequest):
     if snap:
         state["city"] = snap["name"]
     state["household"] = household_raw
-    state["history"] = (state["history"] + [{"role": "user", "content": req.message}, {"role": "assistant", "content": reply}])[-HISTORY_TURNS:]
+    state["history"] = (
+        state["history"] + [{"role": "user", "content": req.message}, {"role": "assistant", "content": reply}]
+    )[-HISTORY_TURNS:]
     await save_session(req.session_id, state)
 
     return ChatResponse(reply=reply, city=snap and snap["name"], slug=snap and snap["slug"], household=household)

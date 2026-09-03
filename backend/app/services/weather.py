@@ -15,11 +15,33 @@ from .geo import geocode
 log = logging.getLogger(__name__)
 
 WMO = {
-    0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog",
-    51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle",
-    61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain",
-    71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Showers", 81: "Showers",
-    82: "Heavy showers", 85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm", 96: "Thunderstorm",
+    0: "Clear",
+    1: "Mostly clear",
+    2: "Partly cloudy",
+    3: "Overcast",
+    45: "Fog",
+    48: "Fog",
+    51: "Light drizzle",
+    53: "Drizzle",
+    55: "Heavy drizzle",
+    56: "Freezing drizzle",
+    57: "Freezing drizzle",
+    61: "Light rain",
+    63: "Rain",
+    65: "Heavy rain",
+    66: "Freezing rain",
+    67: "Freezing rain",
+    71: "Light snow",
+    73: "Snow",
+    75: "Heavy snow",
+    77: "Snow grains",
+    80: "Showers",
+    81: "Showers",
+    82: "Heavy showers",
+    85: "Snow showers",
+    86: "Snow showers",
+    95: "Thunderstorm",
+    96: "Thunderstorm",
     99: "Thunderstorm",
 }
 
@@ -76,7 +98,9 @@ async def _open_meteo(name: str) -> dict | None:
         },
     )
     try:
-        aq = await http.get_json("https://air-quality-api.open-meteo.com/v1/air-quality", params={**coords, "current": "us_aqi"})
+        aq = await http.get_json(
+            "https://air-quality-api.open-meteo.com/v1/air-quality", params={**coords, "current": "us_aqi"}
+        )
         aqi = aq.get("current", {}).get("us_aqi")
     except Exception:
         aqi = None
@@ -94,7 +118,9 @@ async def _open_meteo(name: str) -> dict | None:
             }
         )
         feels = (d["apparent_temperature_max"][i] + d["apparent_temperature_min"][i]) / 2
-        day_comfort.append(comfort_score(feels, humidity, d["wind_speed_10m_max"][i], d["precipitation_sum"][i] / 4, aqi))
+        day_comfort.append(
+            comfort_score(feels, humidity, d["wind_speed_10m_max"][i], d["precipitation_sum"][i] / 4, aqi)
+        )
 
     now = comfort_score(cur["apparent_temperature"], humidity, cur["wind_speed_10m"], cur["precipitation"], aqi)
     return {
@@ -115,7 +141,9 @@ async def _open_meteo(name: str) -> dict | None:
 
 
 async def _weatherapi(name: str, key: str) -> dict | None:
-    resp = await http.get("https://api.weatherapi.com/v1/forecast.json", params={"key": key, "q": name, "days": 5, "aqi": "yes"})
+    resp = await http.get(
+        "https://api.weatherapi.com/v1/forecast.json", params={"key": key, "q": name, "days": 5, "aqi": "yes"}
+    )
     if resp.status_code != 200:
         log.warning("weatherapi %s for %s", resp.status_code, name)
         return None
@@ -126,7 +154,9 @@ async def _weatherapi(name: str, key: str) -> dict | None:
     days = data["forecast"]["forecastday"]
     now = comfort_score(cur["feelslike_c"], cur["humidity"], cur["wind_kph"], cur["precip_mm"], aqi)
     day_comfort = [
-        comfort_score(d["day"]["avgtemp_c"], d["day"]["avghumidity"], d["day"]["maxwind_kph"], d["day"]["totalprecip_mm"] / 4, aqi)
+        comfort_score(
+            d["day"]["avgtemp_c"], d["day"]["avghumidity"], d["day"]["maxwind_kph"], d["day"]["totalprecip_mm"] / 4, aqi
+        )
         for d in days
     ]
     return {
@@ -142,7 +172,12 @@ async def _weatherapi(name: str, key: str) -> dict | None:
         "comfort_now": now,
         "comfort": blended_comfort(now, day_comfort),
         "forecast": [
-            {"date": d["date"], "max_c": d["day"]["maxtemp_c"], "min_c": d["day"]["mintemp_c"], "condition": d["day"]["condition"]["text"]}
+            {
+                "date": d["date"],
+                "max_c": d["day"]["maxtemp_c"],
+                "min_c": d["day"]["mintemp_c"],
+                "condition": d["day"]["condition"]["text"],
+            }
             for d in days
         ],
         "source": "weatherapi",

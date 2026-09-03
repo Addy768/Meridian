@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -7,13 +7,13 @@ from app.core import http
 from app.services import news
 from tests.helpers import FakeUpstream
 
-NOW = datetime(2026, 10, 1, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 1, 12, tzinfo=UTC)
 
 
 def rss(*items: tuple[str, str, int]) -> bytes:
     body = "".join(
         f"<item><title>{title} - {src}</title><link>https://x/{i}</link><source>{src}</source>"
-        f"<pubDate>{(datetime.now(timezone.utc) - timedelta(days=age)).strftime('%a, %d %b %Y %H:%M:%S GMT')}</pubDate></item>"
+        f"<pubDate>{(datetime.now(UTC) - timedelta(days=age)).strftime('%a, %d %b %Y %H:%M:%S GMT')}</pubDate></item>"
         for i, (title, src, age) in enumerate(items)
     )
     return f'<?xml version="1.0"?><rss><channel>{body}</channel></rss>'.encode()
@@ -61,7 +61,10 @@ def feed():
 async def test_get_news_filters_dedupes_and_scores(feed):
     out = await news.get_news("Toronto, Canada")
     safety = out["categories"]["safety"]["articles"]
-    assert [a["title"] for a in safety] == ["Toronto police report drop in break-ins", "Toronto shooting investigated overnight"]
+    assert [a["title"] for a in safety] == [
+        "Toronto police report drop in break-ins",
+        "Toronto shooting investigated overnight",
+    ]
     assert safety[0]["source"] == "City Desk"
     # same feed serves every channel, so later channels only see duplicates
     assert out["article_count"] == 2

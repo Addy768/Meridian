@@ -15,7 +15,7 @@ import asyncio
 import logging
 import re
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
@@ -40,12 +40,39 @@ SHRINK_K = 4  # pseudo-count of neutral headlines
 
 # Words VADER underrates for cost-of-living news (scale: -4 … +4)
 DOMAIN_LEXICON = {
-    "affordable": 1.8, "affordability": 0.6, "eviction": -2.4, "evictions": -2.4, "homeless": -1.8,
-    "homelessness": -1.8, "layoff": -2.2, "layoffs": -2.2, "inflation": -1.6, "shortage": -1.4,
-    "shortages": -1.4, "strike": -1.3, "strikes": -1.3, "outage": -1.6, "delays": -1.0, "delayed": -1.0,
-    "shooting": -2.6, "stabbing": -2.6, "robbery": -2.2, "burglary": -2.0, "theft": -1.8,
-    "unaffordable": -2.2, "hike": -1.2, "hikes": -1.2, "soar": -0.8, "soaring": -0.8, "surge": -0.4,
-    "opens": 0.8, "reopens": 1.0, "expands": 0.9, "record-low": 1.2, "upgrade": 1.0, "festival": 1.2,
+    "affordable": 1.8,
+    "affordability": 0.6,
+    "eviction": -2.4,
+    "evictions": -2.4,
+    "homeless": -1.8,
+    "homelessness": -1.8,
+    "layoff": -2.2,
+    "layoffs": -2.2,
+    "inflation": -1.6,
+    "shortage": -1.4,
+    "shortages": -1.4,
+    "strike": -1.3,
+    "strikes": -1.3,
+    "outage": -1.6,
+    "delays": -1.0,
+    "delayed": -1.0,
+    "shooting": -2.6,
+    "stabbing": -2.6,
+    "robbery": -2.2,
+    "burglary": -2.0,
+    "theft": -1.8,
+    "unaffordable": -2.2,
+    "hike": -1.2,
+    "hikes": -1.2,
+    "soar": -0.8,
+    "soaring": -0.8,
+    "surge": -0.4,
+    "opens": 0.8,
+    "reopens": 1.0,
+    "expands": 0.9,
+    "record-low": 1.2,
+    "upgrade": 1.0,
+    "festival": 1.2,
 }
 
 _vader = SentimentIntensityAnalyzer()
@@ -89,7 +116,7 @@ def age_days(published: str | None, now: datetime) -> float:
     except ValueError:
         return WINDOW_DAYS / 2
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return max((now - dt).total_seconds() / 86400, 0)
 
 
@@ -99,7 +126,7 @@ def aggregate(articles: list[dict], now: datetime) -> tuple[float | None, float]
         return None, 0.0
     weights = [0.5 ** (age_days(a["published"], now) / HALF_LIFE_DAYS) for a in articles]
     total = sum(weights)
-    mean = sum(w * a["sentiment"] for w, a in zip(weights, articles)) / total
+    mean = sum(w * a["sentiment"] for w, a in zip(weights, articles, strict=False)) / total
     confidence = total / (total + SHRINK_K)
     return round(mean * confidence, 3), round(confidence, 3)
 
@@ -117,7 +144,12 @@ async def _google_rss(name: str, query: str) -> list[dict]:
     city, _, country = parse_name(name)
     resp = await http.get(
         "https://news.google.com/rss/search",
-        params={"q": f'"{city}" {country or ""} ({query}) when:{WINDOW_DAYS}d', "hl": "en", "gl": "US", "ceid": "US:en"},
+        params={
+            "q": f'"{city}" {country or ""} ({query}) when:{WINDOW_DAYS}d',
+            "hl": "en",
+            "gl": "US",
+            "ceid": "US:en",
+        },
     )
     resp.raise_for_status()
     items = []
@@ -167,13 +199,13 @@ async def _fetch_channel(name: str, query: str) -> list[dict]:
 
 
 async def get_news(name: str) -> dict:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     raw = await asyncio.gather(*(_fetch_channel(name, q) for q in CHANNELS.values()))
     mentions_city = city_pattern(name)
     seen: list[set[str]] = []
 
     categories, everything = {}, []
-    for channel, articles in zip(CHANNELS, raw):
+    for channel, articles in zip(CHANNELS, raw, strict=False):
         kept = []
         for a in articles:
             if not a["title"] or not mentions_city.search(a["title"]) or is_duplicate(a["title"], seen):

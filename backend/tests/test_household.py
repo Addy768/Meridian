@@ -64,7 +64,10 @@ def test_from_partial_clamps_llm_output():
 
 
 def test_household_endpoint_accepts_new_parameters(client):
-    r = client.get("/api/city/berlin/household", params={"adults": 2, "kids": 1, "housing": "buy", "down_payment": 0.3, "mortgage_years": 30})
+    r = client.get(
+        "/api/city/berlin/household",
+        params={"adults": 2, "kids": 1, "housing": "buy", "down_payment": 0.3, "mortgage_years": 30},
+    )
     body = r.json()
     assert r.status_code == 200
     assert body["inputs"]["mortgage_years"] == 30 and body["purchase"]["price"] > 0

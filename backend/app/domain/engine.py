@@ -13,10 +13,29 @@ from ..ml.train import tier_for
 from .text import slugify, split_city
 
 PRICE_FIELDS = [
-    "apt1_centre", "apt1_outside", "apt3_centre", "apt3_outside", "utilities", "avg_internet",
-    "monthly_pass", "gasoline", "meal_inexpensive", "meal_midrange_2p", "cappuccino",
-    "milk", "bread", "eggs", "chicken", "fitness_club", "cinema",
-    "sqm_buy_centre", "sqm_buy_outside", "interest_rate", "pre_school", "avg_primary_school", "car_price",
+    "apt1_centre",
+    "apt1_outside",
+    "apt3_centre",
+    "apt3_outside",
+    "utilities",
+    "avg_internet",
+    "monthly_pass",
+    "gasoline",
+    "meal_inexpensive",
+    "meal_midrange_2p",
+    "cappuccino",
+    "milk",
+    "bread",
+    "eggs",
+    "chicken",
+    "fitness_club",
+    "cinema",
+    "sqm_buy_centre",
+    "sqm_buy_outside",
+    "interest_rate",
+    "pre_school",
+    "avg_primary_school",
+    "car_price",
 ]
 
 
@@ -72,7 +91,11 @@ class Engine:
 
     def reference(self, country: str | None = None) -> dict[str, list[float]]:
         """Observed values per estimate field, atlas-wide or for one country (for sanity checks)."""
-        mask = self.df["City"].str.split(",").str[-1].str.strip().str.lower() == country.lower() if country else slice(None)
+        mask = (
+            self.df["City"].str.split(",").str[-1].str.strip().str.lower() == country.lower()
+            if country
+            else slice(None)
+        )
         spend, df = self.spend[mask], self.df[mask]
         ref = {c: spend[c].tolist() for c in CATEGORIES}
         ref["salary"] = df["salary"].tolist()
@@ -88,7 +111,7 @@ class Engine:
         return {
             "score": score,
             "tier": tier_for(score),
-            "tier_probabilities": {c: round(float(p), 3) for c, p in zip(self.clf.classes_, probs)},
+            "tier_probabilities": {c: round(float(p), 3) for c, p in zip(self.clf.classes_, probs, strict=False)},
             "baseline": round(float(contribs[-1]), 3),
             "contributions": sorted(
                 (
@@ -98,7 +121,7 @@ class Engine:
                         "value": round(float(c), 3),
                         "index": round(float(X[f].iloc[0]), 3),
                     }
-                    for f, c in zip(FEATURES, contribs[:-1])
+                    for f, c in zip(FEATURES, contribs[:-1], strict=False)
                 ),
                 key=lambda d: -abs(d["value"]),
             ),

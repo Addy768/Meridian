@@ -55,7 +55,9 @@ def similar(engine: Engine, i: int, k: int = 5, cheaper: bool = False) -> list[d
     return out
 
 
-def budget_fit(engine: Engine, inputs: hh.HouseholdInputs, budget: float | None, income: float | None, limit: int = 20) -> list[dict]:
+def budget_fit(
+    engine: Engine, inputs: hh.HouseholdInputs, budget: float | None, income: float | None, limit: int = 20
+) -> list[dict]:
     """Cities where this household's estimated budget fits.
 
     With a monthly `budget`: total ≤ budget, ranked by remaining headroom.

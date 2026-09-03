@@ -34,7 +34,9 @@ def test_chat_is_rate_limited(client, monkeypatch):
 
 # ---- LLM output validation ----------------------------------------------------
 
-GOOD = assistant.CityEstimate(housing=1100, groceries=180, dining=150, transport=90, utilities=170, lifestyle=90, salary=2400, sqm_buy_centre=5200)
+GOOD = assistant.CityEstimate(
+    housing=1100, groceries=180, dining=150, transport=90, utilities=170, lifestyle=90, salary=2400, sqm_buy_centre=5200
+)
 
 
 def test_plausible_rejects_out_of_range_estimates():
@@ -69,7 +71,11 @@ def gemini(monkeypatch):
 
 
 def test_unknown_city_is_estimated_when_place_exists(client, gemini):
-    geo = {"results": [{"latitude": 44.6, "longitude": -63.6, "country": "Canada", "admin1": "Nova Scotia", "population": 400000}]}
+    geo = {
+        "results": [
+            {"latitude": 44.6, "longitude": -63.6, "country": "Canada", "admin1": "Nova Scotia", "population": 400000}
+        ]
+    }
     FakeUpstream({"geocoding-api.open-meteo.com/v1/search": httpx.Response(200, json=geo)}).install()
     try:
         r = client.get("/api/city/halifax", params={"live": False})

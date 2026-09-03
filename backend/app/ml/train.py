@@ -50,9 +50,7 @@ def main() -> None:
     norm = Normalizer().fit(X_raw)
     X = norm.transform(X_raw)
 
-    X_tr, X_te, y_tr, y_te, t_tr, t_te = train_test_split(
-        X, y, tiers, test_size=0.25, random_state=42, stratify=tiers
-    )
+    X_tr, X_te, y_tr, y_te, t_tr, t_te = train_test_split(X, y, tiers, test_size=0.25, random_state=42, stratify=tiers)
 
     xgb = XGBRegressor(
         n_estimators=400,
@@ -69,7 +67,7 @@ def main() -> None:
     clf.fit(X_tr, t_tr)
     report = classification_report(t_te, clf.predict(X_te), labels=TIERS, output_dict=True)
 
-    importance = dict(zip(FEATURES, map(float, xgb.feature_importances_)))
+    importance = dict(zip(FEATURES, map(float, xgb.feature_importances_), strict=False))
 
     metrics = {
         "rows": len(df),

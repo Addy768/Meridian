@@ -27,5 +27,7 @@ def meridian_index(profile: dict, sentiment: float | None, comfort: float | None
     return {
         "score": round(score, 1),
         "tier": tier_for(score),
-        "components": {k: {"weight": WEIGHTS[k], "value": round(v, 2) if v is not None else None} for k, v in components.items()},
+        "components": {
+            k: {"weight": WEIGHTS[k], "value": round(v, 2) if v is not None else None} for k, v in components.items()
+        },
     }

@@ -53,7 +53,9 @@ class Store:
 
     def _purge(self, older_than: float) -> int:
         with self._lock:
-            cur = self._db.execute("DELETE FROM kv WHERE expires_at IS NOT NULL AND expires_at < ?", (time.time() - older_than,))
+            cur = self._db.execute(
+                "DELETE FROM kv WHERE expires_at IS NOT NULL AND expires_at < ?", (time.time() - older_than,)
+            )
             self._db.commit()
             return cur.rowcount
 
