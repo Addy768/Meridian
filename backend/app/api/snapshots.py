@@ -9,6 +9,7 @@ from ..domain.text import slugify
 from ..services import assistant
 from ..core.cache import cached
 from ..core.config import get_settings
+from ..services import fx
 from ..services.news import get_news
 from ..services.weather import get_weather
 
@@ -32,7 +33,8 @@ async def fetch_signals(name: str) -> dict:
     return {"weather": weather, "news": news}
 
 
-async def snapshot(query: str, live: bool = True) -> dict:
+async def snapshot(query: str, live: bool = True, currency: str | None = None) -> dict:
+    code, rate = await fx.rate_for(currency)
     profile = await resolve_profile(query)
     if live:
         ttl = get_settings().cache_ttl_seconds
@@ -42,4 +44,5 @@ async def snapshot(query: str, live: bool = True) -> dict:
 
     sentiment = (signals["news"] or {}).get("sentiment")
     comfort = (signals["weather"] or {}).get("comfort")
-    return {**profile, **signals, "index": meridian_index(profile, sentiment, comfort)}
+    index = meridian_index(profile, sentiment, comfort)
+    return {**fx.convert_profile(profile, code, rate), **signals, "index": index}

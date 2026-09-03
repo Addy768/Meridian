@@ -113,6 +113,7 @@ class CityProfile(BaseModel):
     prices: dict[str, float]
     model: ModelOutput
     purchasing_power: float
+    currency: str = "USD"
 
 
 class CitySnapshot(CityProfile):
@@ -147,6 +148,7 @@ class Household(BaseModel):
     income_share: float | None
     bedrooms: int
     purchase: Purchase | None = None
+    currency: str = "USD"
 
 
 class Comparison(BaseModel):

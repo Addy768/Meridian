@@ -8,17 +8,25 @@ from ...domain import discovery
 from ...domain import household as hh
 from ...domain.engine import get_engine
 from ...schemas import BudgetMatch, CitySnapshot, CitySummary, Comparison, Household, HouseholdInputs, SimilarCity, Tier
+from ...services import fx
 from ..snapshots import resolve_profile, snapshot
 
 router = APIRouter(tags=["cities"])
+
+Currency = Query(None, min_length=3, max_length=3, description="ISO 4217 code, e.g. CAD, EUR (default USD)")
 
 
 def to_domain(inputs: HouseholdInputs) -> hh.HouseholdInputs:
     return hh.HouseholdInputs(**inputs.model_dump())
 
 
+@router.get("/currencies", response_model=list[str])
+async def currencies():
+    return sorted(await fx.rates())
+
+
 @router.get("/cities", response_model=list[CitySummary])
-def list_cities(
+async def list_cities(
     q: str | None = Query(None, max_length=80, description="Substring of city or country"),
     tier: Tier | None = None,
     country: str | None = None,
@@ -27,19 +35,24 @@ def list_cities(
     order: Literal["asc", "desc"] = "desc",
     limit: int = Query(200, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    currency: str | None = Currency,
 ):
-    rows = discovery.filter_cities(get_engine(), q, tier, country, max_monthly, sort, order)
-    return rows[offset : offset + limit]
+    code, rate = await fx.rate_for(currency)
+    ceiling = max_monthly / rate if max_monthly else None
+    rows = discovery.filter_cities(get_engine(), q, tier, country, ceiling, sort, order)
+    return [fx.convert_summary(r, code, rate) for r in rows[offset : offset + limit]]
 
 
 @router.get("/city/{query}", response_model=CitySnapshot)
-async def city(query: str, live: bool = True):
-    return await snapshot(query, live)
+async def city(query: str, live: bool = True, currency: str | None = Currency):
+    return await snapshot(query, live, currency)
 
 
 @router.get("/city/{query}/household", response_model=Household)
-async def household(query: str, inputs: Annotated[HouseholdInputs, Depends()]):
-    return hh.estimate(await resolve_profile(query), to_domain(inputs))
+async def household(query: str, inputs: Annotated[HouseholdInputs, Depends()], currency: str | None = Currency):
+    code, rate = await fx.rate_for(currency)
+    estimate = hh.estimate(await resolve_profile(query), to_domain(inputs))
+    return fx.convert_household(estimate, code, rate)
 
 
 @router.get("/city/{query}/similar", response_model=list[SimilarCity])
@@ -52,18 +65,23 @@ def similar(query: str, k: int = Query(5, ge=1, le=20), cheaper: bool = False):
 
 
 @router.get("/discover", response_model=list[BudgetMatch])
-def discover(
+async def discover(
     inputs: Annotated[HouseholdInputs, Depends()],
     budget: float | None = Query(None, gt=0, description="Monthly budget for this household (USD)"),
     income: float | None = Query(None, gt=0, description="Monthly take-home income (USD); fits ≤ 70% of it"),
     limit: int = Query(20, ge=1, le=160),
+    currency: str | None = Currency,
 ):
+    """`budget` and `income` are read in `currency`; results are returned in it too."""
     if budget is not None and income is not None:
         raise BadRequest("Pass either budget or income, not both")
-    return discovery.budget_fit(get_engine(), to_domain(inputs), budget, income, limit)
+    code, rate = await fx.rate_for(currency)
+    usd = lambda v: v / rate if v is not None else None
+    rows = discovery.budget_fit(get_engine(), to_domain(inputs), usd(budget), usd(income), limit)
+    return [fx.convert_summary(r, code, rate) for r in rows]
 
 
 @router.get("/compare", response_model=Comparison)
-async def compare(a: str, b: str):
-    left, right = await asyncio.gather(snapshot(a), snapshot(b))
+async def compare(a: str, b: str, currency: str | None = Currency):
+    left, right = await asyncio.gather(snapshot(a, currency=currency), snapshot(b, currency=currency))
     return {"a": left, "b": right}
