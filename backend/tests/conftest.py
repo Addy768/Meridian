@@ -30,5 +30,5 @@ def memory_store():
 def client(monkeypatch):
     monkeypatch.setattr(snapshots, "get_weather", no_weather)
     monkeypatch.setattr(snapshots, "get_news", neutral_news)
-    chat.sessions.clear()
+    chat.chat_limit._hits.clear()
     return TestClient(app)

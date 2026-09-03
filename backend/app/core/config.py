@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     cache_ttl_seconds: int = 1800
     http_timeout_seconds: float = 8.0
     database_path: str | None = None
+    chat_rate_per_minute: int = 20
+    session_ttl_days: int = 7
 
     @field_validator("cors_origins", mode="before")
     @classmethod

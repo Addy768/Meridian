@@ -70,6 +70,15 @@ class Engine:
     def list_cities(self) -> list[dict]:
         return [self.summary(i) for i in range(len(self.df))]
 
+    def reference(self, country: str | None = None) -> dict[str, list[float]]:
+        """Observed values per estimate field, atlas-wide or for one country (for sanity checks)."""
+        mask = self.df["City"].str.split(",").str[-1].str.strip().str.lower() == country.lower() if country else slice(None)
+        spend, df = self.spend[mask], self.df[mask]
+        ref = {c: spend[c].tolist() for c in CATEGORIES}
+        ref["salary"] = df["salary"].tolist()
+        ref["sqm_buy_centre"] = df["sqm_buy_centre"].tolist()
+        return ref
+
     # ---- model --------------------------------------------------------
 
     def infer(self, X: pd.DataFrame) -> dict:
