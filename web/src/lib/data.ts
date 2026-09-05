@@ -1,10 +1,17 @@
 /**
- * Single data access layer. NEXT_PUBLIC_DATA_SOURCE=mock runs entirely in the browser
- * against /public/mock; =api talks to the FastAPI backend with the same shapes.
+ * Single data access layer.
+ *
+ * NEXT_PUBLIC_DATA_SOURCE=api  → the FastAPI backend (default for deployments)
+ * NEXT_PUBLIC_DATA_SOURCE=mock → runs in the browser against /public/mock, mirroring the
+ *                                API's shapes and maths so the UI can be built offline.
+ *
+ * Every call reads the viewer's currency from prefs; money comes back already converted.
  */
 
 import * as sim from "./mock";
+import { getPrefs } from "./prefs";
 import type {
+  BudgetMatch,
   ChatResponse,
   CityProfile,
   CitySnapshot,
@@ -12,21 +19,30 @@ import type {
   Household,
   HouseholdInputs,
   ModelInfo,
+  SimilarCity,
 } from "./types";
 
-export const DATA_SOURCE = process.env.NEXT_PUBLIC_DATA_SOURCE === "api" ? "api" : "mock";
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export const DATA_SOURCE = process.env.NEXT_PUBLIC_DATA_SOURCE === "mock" ? "mock" : "api";
+const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(message);
+  }
+}
+
+export interface DiscoverQuery {
+  household: HouseholdInputs;
+  budget?: number;
+  income?: number;
+  limit?: number;
+}
 
 const latency = (ms = 350) => new Promise((r) => setTimeout(r, ms + Math.random() * 250));
-
-async function json<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail ?? `Request failed (${res.status})`);
-  }
-  return res.json();
-}
 
 const slugify = (s: string) =>
   s
@@ -36,48 +52,120 @@ const slugify = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-// ---- mock implementation -----------------------------------------------------
+const query = (params: Record<string, unknown>) =>
+  new URLSearchParams(
+    Object.entries(params)
+      .filter(([, v]) => v !== undefined && v !== null && v !== "")
+      .map(([k, v]) => [k, String(v)]),
+  ).toString();
 
-let citiesCache: Promise<CitySummary[]> | null = null;
-const profileCache = new Map<string, Promise<CityProfile>>();
+// ---- live -------------------------------------------------------------------
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, init);
+  } catch {
+    throw new ApiError("Can't reach the Meridian API. Check that the backend is running.", 0, "offline");
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const detail = typeof body.detail === "string" ? body.detail : `Request failed (${res.status})`;
+    throw new ApiError(detail, res.status, body.code ?? "error");
+  }
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+const live = {
+  currencies: () => request<string[]>("/api/currencies"),
+  cities: (currency: string) => request<CitySummary[]>(`/api/cities?${query({ currency })}`),
+  city: (q: string, currency: string) => request<CitySnapshot>(`/api/city/${encodeURIComponent(q)}?${query({ currency })}`),
+  household: (q: string, h: HouseholdInputs, currency: string) =>
+    request<Household>(`/api/city/${encodeURIComponent(q)}/household?${query({ ...h, currency })}`),
+  similar: (q: string, cheaper: boolean, currency: string) =>
+    request<SimilarCity[]>(`/api/city/${encodeURIComponent(q)}/similar?${query({ k: 6, cheaper, currency })}`),
+  discover: (d: DiscoverQuery, currency: string) =>
+    request<BudgetMatch[]>(`/api/discover?${query({ ...d.household, budget: d.budget, income: d.income, limit: d.limit, currency })}`),
+  model: () => request<ModelInfo>("/api/model"),
+  chat: (session_id: string, message: string, city?: string) =>
+    request<ChatResponse>("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id, message, city }),
+    }),
+  resetChat: (session_id: string) => request<void>(`/api/chat/${encodeURIComponent(session_id)}`, { method: "DELETE" }),
+};
+
+// ---- mock -------------------------------------------------------------------
+
+const memo = new Map<string, Promise<unknown>>();
+function once<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  if (!memo.has(key)) memo.set(key, fn());
+  return memo.get(key) as Promise<T>;
+}
+
+async function staticJson<T>(path: string): Promise<T> {
+  const res = await fetch(path);
+  if (!res.ok) throw new ApiError(`Missing mock data at ${path}`, res.status, "not_found");
+  return res.json();
+}
 
 const mock = {
-  cities() {
-    citiesCache ??= json<CitySummary[]>("/mock/cities.json");
-    return citiesCache;
+  summaries: () => once("cities", () => staticJson<CitySummary[]>("/mock/cities.json")),
+  profiles: () => once("profiles", () => staticJson<CityProfile[]>("/mock/profiles.json")),
+
+  async resolve(q: string): Promise<CityProfile> {
+    const cities = await mock.summaries();
+    const s = slugify(decodeURIComponent(q));
+    const hit = cities.find((c) => c.slug === s) ?? cities.find((c) => c.slug.startsWith(s + "-") || slugify(c.city) === s);
+    if (!hit) throw new ApiError(`'${decodeURIComponent(q)}' isn't in the atlas.`, 404, "not_found");
+    return once(`city:${hit.slug}`, () => staticJson<CityProfile>(`/mock/city/${hit.slug}.json`));
   },
 
-  async resolve(query: string): Promise<CityProfile> {
-    const cities = await mock.cities();
-    const q = slugify(decodeURIComponent(query));
-    const hit = cities.find((c) => c.slug === q) ?? cities.find((c) => c.slug.startsWith(q + "-") || slugify(c.city) === q);
-    if (!hit) throw new Error(`"${decodeURIComponent(query)}" isn't charted yet. Live mode can estimate it with Gemini.`);
-    if (!profileCache.has(hit.slug)) profileCache.set(hit.slug, json<CityProfile>(`/mock/city/${hit.slug}.json`));
-    return profileCache.get(hit.slug)!;
+  async currencies() {
+    return Object.keys(sim.SIM_RATES).sort();
   },
 
-  async city(query: string): Promise<CitySnapshot> {
-    const [profile] = await Promise.all([mock.resolve(query), latency(600)]);
+  async cities(currency: string) {
+    const rate = sim.rateFor(currency);
+    return (await mock.summaries()).map((c) => sim.convertSummary(c, rate));
+  },
+
+  async city(q: string, currency: string): Promise<CitySnapshot> {
+    const [profile] = await Promise.all([mock.resolve(q), latency(600)]);
     const weather = sim.mockWeather(profile.slug);
     const news = sim.mockNews(profile.slug, profile.city);
-    return { ...profile, weather, news, index: sim.meridianIndex(profile, news.sentiment, weather.comfort) };
+    const index = sim.meridianIndex(profile, news.sentiment, weather.comfort);
+    return { ...sim.convertProfile(profile, currency), weather, news, index };
   },
 
-  async household(query: string, inputs: HouseholdInputs): Promise<Household> {
-    const profile = await mock.resolve(query);
-    await latency(120);
-    return sim.household(profile, inputs);
+  async household(q: string, h: HouseholdInputs, currency: string) {
+    const profile = await mock.resolve(q);
+    await latency(100);
+    return sim.convertHousehold(sim.household(profile, h), currency);
   },
 
-  async model(): Promise<ModelInfo> {
-    return json<ModelInfo>("/mock/model.json");
+  async similar(q: string, cheaper: boolean, currency: string) {
+    const [profile, all] = await Promise.all([mock.resolve(q), mock.profiles()]);
+    const rate = sim.rateFor(currency);
+    return sim.similar(profile, all, 6, cheaper).map((c) => ({ ...sim.convertSummary(c, rate), similarity: c.similarity }));
   },
 
-  memory: new Map<string, { city: string | null; household: Partial<HouseholdInputs> }>(),
+  async discover(d: DiscoverQuery, currency: string) {
+    const rate = sim.rateFor(currency);
+    const toUsd = (v?: number) => (v === undefined ? undefined : v / rate);
+    const rows = sim.budgetFit(await mock.profiles(), d.household, toUsd(d.budget), toUsd(d.income), d.limit ?? 20);
+    await latency(250);
+    return rows.map((r) => sim.convertSummary(r, rate) as BudgetMatch);
+  },
+
+  model: () => staticJson<ModelInfo>("/mock/model.json"),
+
+  sessions: new Map<string, { city: string | null; household: Partial<HouseholdInputs> }>(),
 
   async chat(session: string, message: string, city?: string): Promise<ChatResponse> {
-    const cities = await mock.cities();
-    const state = mock.memory.get(session) ?? { city: null, household: {} };
+    const cities = await mock.summaries();
+    const state = mock.sessions.get(session) ?? { city: null, household: {} };
     const mentioned = sim.findCities(message, cities);
     const comparing = /\b(compare|vs\.?|versus|than)\b/i.test(message);
 
@@ -92,45 +180,34 @@ const mock = {
     }
 
     state.household = { ...state.household, ...sim.parseHousehold(message) };
-    const snap = target ? await mock.city(target).catch(() => null) : null;
-    const cmp = compareName ? await mock.city(compareName).catch(() => null) : null;
-    const hh =
-      snap && Object.keys(state.household).length
-        ? sim.household(snap, { adults: 1, kids: 0, cars: 0, housing: "rent", area: "centre", ...state.household })
-        : null;
+    const snap = target ? await mock.city(target, "USD").catch(() => null) : null;
+    const cmp = compareName ? await mock.city(compareName, "USD").catch(() => null) : null;
+    const hh = snap && Object.keys(state.household).length ? sim.household(snap, { ...getPrefs().household, ...state.household }) : null;
 
     state.city = snap?.name ?? state.city;
-    mock.memory.set(session, state);
+    mock.sessions.set(session, state);
     await latency(500);
     return { reply: sim.chatReply(message, snap, hh, cmp), city: snap?.name ?? null, slug: snap?.slug ?? null, household: hh };
   },
-};
 
-// ---- live implementation -----------------------------------------------------
-
-const live = {
-  cities: () => json<CitySummary[]>(`${API_URL}/api/cities`),
-  city: (q: string) => json<CitySnapshot>(`${API_URL}/api/city/${encodeURIComponent(q)}`),
-  household: (q: string, h: HouseholdInputs) =>
-    json<Household>(
-      `${API_URL}/api/city/${encodeURIComponent(q)}/household?${new URLSearchParams(Object.entries(h).map(([k, v]) => [k, String(v)]))}`,
-    ),
-  model: () => json<ModelInfo>(`${API_URL}/api/model`),
-  async chat(session_id: string, message: string, city?: string): Promise<ChatResponse> {
-    const res = await fetch(`${API_URL}/api/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id, message, city }),
-    });
-    if (!res.ok) throw new Error("The guide is offline");
-    return res.json();
+  async resetChat(session: string) {
+    mock.sessions.delete(session);
   },
 };
 
+// ---- public -----------------------------------------------------------------
+
+const cur = () => getPrefs().currency;
+const api = DATA_SOURCE === "api";
+
 export const data = {
-  cities: () => (DATA_SOURCE === "api" ? live.cities() : mock.cities()),
-  city: (q: string) => (DATA_SOURCE === "api" ? live.city(q) : mock.city(q)),
-  household: (q: string, h: HouseholdInputs) => (DATA_SOURCE === "api" ? live.household(q, h) : mock.household(q, h)),
-  model: () => (DATA_SOURCE === "api" ? live.model() : mock.model()),
-  chat: (s: string, m: string, c?: string) => (DATA_SOURCE === "api" ? live.chat(s, m, c) : mock.chat(s, m, c)),
+  currencies: () => (api ? live.currencies() : mock.currencies()),
+  cities: (currency = cur()) => (api ? live.cities(currency) : mock.cities(currency)),
+  city: (q: string, currency = cur()) => (api ? live.city(q, currency) : mock.city(q, currency)),
+  household: (q: string, h: HouseholdInputs, currency = cur()) => (api ? live.household(q, h, currency) : mock.household(q, h, currency)),
+  similar: (q: string, cheaper = false, currency = cur()) => (api ? live.similar(q, cheaper, currency) : mock.similar(q, cheaper, currency)),
+  discover: (d: DiscoverQuery, currency = cur()) => (api ? live.discover(d, currency) : mock.discover(d, currency)),
+  model: () => (api ? live.model() : mock.model()),
+  chat: (session: string, message: string, city?: string) => (api ? live.chat(session, message, city) : mock.chat(session, message, city)),
+  resetChat: (session: string) => (api ? live.resetChat(session) : mock.resetChat(session)),
 };

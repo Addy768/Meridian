@@ -14,6 +14,17 @@ export interface CitySummary {
   salary: number;
 }
 
+export interface SimilarCity extends CitySummary {
+  similarity: number;
+}
+
+export interface BudgetMatch extends CitySummary {
+  household_total: number;
+  income_share: number | null;
+  headroom?: number | null;
+  savings_rate?: number | null;
+}
+
 export interface Contribution {
   feature: string;
   label: string;
@@ -34,6 +45,7 @@ export interface CityProfile {
   of: number;
   purchasing_power: number;
   prices: Record<string, number>;
+  currency?: string;
   model: {
     score: number;
     tier: Tier;

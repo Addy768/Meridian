@@ -9,6 +9,7 @@
 import { CATEGORY_LABEL, tierFor } from "./format";
 import type {
   Article,
+  BudgetMatch,
   Channel,
   ChatResponse,
   CityProfile,
@@ -17,6 +18,7 @@ import type {
   HouseholdInputs,
   IndexScore,
   News,
+  SimilarCity,
   Weather,
 } from "./types";
 
@@ -283,6 +285,99 @@ export function chatReply(
     lines.push(`Biggest lever: ${CATEGORY_LABEL[biggest[0]].toLowerCase()} at $${biggest[1].toLocaleString()}/mo — living outside the centre usually trims it 15–30%.`);
   }
   return lines.join("\n\n");
+}
+
+// ---- currency (simulated rates; live mode uses daily ECB rates) -----------------
+
+export const SIM_RATES: Record<string, number> = {
+  USD: 1, CAD: 1.37, EUR: 0.92, GBP: 0.78, AUD: 1.5, INR: 83.5, JPY: 149, CHF: 0.88, MXN: 18.2, SGD: 1.34,
+};
+
+export const rateFor = (currency: string) => SIM_RATES[currency] ?? 1;
+const conv = (v: number, k: number) => Math.round(v * k);
+
+export function convertSummary<T extends CitySummary & Partial<BudgetMatch>>(c: T, k: number): T {
+  if (k === 1) return c;
+  const out = { ...c, monthly: conv(c.monthly, k), salary: conv(c.salary, k) };
+  if (c.household_total != null) out.household_total = conv(c.household_total, k);
+  if (c.headroom != null) out.headroom = conv(c.headroom, k);
+  return out;
+}
+
+export function convertProfile(p: CityProfile, currency: string): CityProfile {
+  const k = rateFor(currency);
+  if (k === 1) return { ...p, currency: "USD" };
+  return {
+    ...p,
+    salary: conv(p.salary, k),
+    monthly: conv(p.monthly, k),
+    breakdown: Object.fromEntries(Object.entries(p.breakdown).map(([c, v]) => [c, conv(v, k)])) as CityProfile["breakdown"],
+    prices: Object.fromEntries(Object.entries(p.prices).map(([f, v]) => [f, f === "interest_rate" ? v : Math.round(v * k * 100) / 100])),
+    currency,
+  };
+}
+
+export function convertHousehold(h: Household, currency: string): Household {
+  const k = rateFor(currency);
+  if (k === 1) return { ...h, currency: "USD" };
+  return {
+    ...h,
+    lines: Object.fromEntries(Object.entries(h.lines).map(([n, v]) => [n, conv(v, k)])),
+    total: conv(h.total, k),
+    range: [conv(h.range[0], k), conv(h.range[1], k)],
+    local_income: conv(h.local_income, k),
+    purchase: h.purchase ? { price: conv(h.purchase.price, k), down_payment: conv(h.purchase.down_payment, k) } : h.purchase,
+    currency,
+  };
+}
+
+// ---- discovery (mirrors backend/app/domain/discovery.py) -------------------------
+
+const FEATURES = [
+  "rent_index", "price_to_income", "grocery_index", "restaurant_index",
+  "transport_index", "utilities_index", "lifestyle_index", "purchasing_power",
+];
+
+export function summarize(p: CityProfile): CitySummary {
+  const score = Math.round(p.model.score * 10) / 10;
+  return { name: p.name, slug: p.slug, city: p.city, country: p.country, score, tier: tierFor(p.model.score), monthly: p.monthly, salary: p.salary };
+}
+
+const featureVector = (p: CityProfile) => {
+  const byName = Object.fromEntries(p.model.contributions.map((c) => [c.feature, c.index]));
+  return FEATURES.map((f) => byName[f] ?? 0);
+};
+
+export function similar(target: CityProfile, all: CityProfile[], k: number, cheaper: boolean): SimilarCity[] {
+  const v = featureVector(target);
+  return all
+    .filter((p) => p.slug !== target.slug && (!cheaper || p.model.score < target.model.score))
+    .map((p) => {
+      const d = Math.hypot(...featureVector(p).map((x, i) => x - v[i]));
+      return { ...summarize(p), similarity: round(1 - d / Math.sqrt(FEATURES.length), 3) };
+    })
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, k);
+}
+
+export function budgetFit(all: CityProfile[], h: HouseholdInputs, budget?: number, income?: number, limit = 20): BudgetMatch[] {
+  const rows: BudgetMatch[] = [];
+  for (const p of all) {
+    const est = household(p, h);
+    const row: BudgetMatch = { ...summarize(p), household_total: est.total, income_share: est.income_share };
+    if (budget !== undefined) {
+      if (est.total > budget) continue;
+      row.headroom = Math.round(budget - est.total);
+    } else if (income !== undefined) {
+      if (est.total > income * 0.7) continue;
+      row.savings_rate = round(1 - est.total / income, 3);
+    }
+    rows.push(row);
+  }
+  if (budget !== undefined) rows.sort((a, b) => b.headroom! - a.headroom!);
+  else if (income !== undefined) rows.sort((a, b) => b.savings_rate! - a.savings_rate!);
+  else rows.sort((a, b) => (a.income_share ?? 99) - (b.income_share ?? 99));
+  return rows.slice(0, limit);
 }
 
 export type { ChatResponse };

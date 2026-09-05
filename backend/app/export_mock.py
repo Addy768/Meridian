@@ -2,7 +2,7 @@
 
     python -m app.export_mock
 
-Writes web/public/mock/{cities.json, model.json, city/<slug>.json}.
+Writes web/public/mock/{cities.json, model.json, profiles.json, city/<slug>.json}.
 """
 
 import json
@@ -20,9 +20,11 @@ def main() -> None:
     cities = engine.list_cities()
     (OUT / "cities.json").write_text(json.dumps(cities, separators=(",", ":")))
     (OUT / "model.json").write_text((ROOT / "artifacts" / "metrics.json").read_text())
-    for i in range(len(engine.df)):
-        profile = engine.profile(i)
+    profiles = [engine.profile(i) for i in range(len(engine.df))]
+    for profile in profiles:
         (OUT / "city" / f"{profile['slug']}.json").write_text(json.dumps(profile, separators=(",", ":")))
+    # One bundle for whole-atlas features (discover, similar) in mock mode
+    (OUT / "profiles.json").write_text(json.dumps(profiles, separators=(",", ":")))
 
     print(f"Exported {len(cities)} cities to {OUT}")
 

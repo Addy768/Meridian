@@ -1,7 +1,19 @@
 import type { Tier } from "./types";
 
-export const usd = (n: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+const formatters = new Map<string, Intl.NumberFormat>();
+
+/** Format an amount already expressed in `currency` (the API converts server-side). */
+export function money(n: number, currency = "USD") {
+  if (!formatters.has(currency)) {
+    formatters.set(
+      currency,
+      new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }),
+    );
+  }
+  return formatters.get(currency)!.format(n);
+}
+
+export const usd = (n: number) => money(n, "USD");
 
 export const pad = (n: number, len = 2) => String(n).padStart(len, "0");
 

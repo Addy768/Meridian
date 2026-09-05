@@ -2,14 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { data } from "./data";
+import { usePrefs } from "./prefs";
 import type { CitySummary } from "./types";
 
+/** All city summaries, in the viewer's currency (refetches when it changes). */
 export function useCities() {
+  const { currency } = usePrefs();
   const [cities, setCities] = useState<CitySummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    data.cities().then(setCities).catch((e: Error) => setError(e.message));
-  }, []);
+    let live = true;
+    data
+      .cities(currency)
+      .then((c) => live && (setCities(c), setError(null)))
+      .catch((e: Error) => live && setError(e.message));
+    return () => {
+      live = false;
+    };
+  }, [currency]);
   return { cities, error };
 }
 
