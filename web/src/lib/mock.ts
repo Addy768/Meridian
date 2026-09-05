@@ -164,39 +164,54 @@ export function meridianIndex(profile: CityProfile, sentiment: number | null, co
 
 // ---- household --------------------------------------------------------------
 
+/** Mirrors backend/app/domain/household.py so mock and live modes agree. */
 export function household(profile: CityProfile, h: HouseholdInputs): Household {
   const p = profile.prices;
   const b = profile.breakdown;
-  const family = h.adults > 1 || h.kids > 0;
+  const bedrooms = 1 + Math.ceil(h.kids / 2);
+  const underSix = Math.min(h.young_kids ?? Math.ceil(h.kids / 2), h.kids);
+  const earners = Math.min(h.earners ?? Math.min(h.adults, 2), h.adults);
+  const downPayment = h.down_payment ?? 0.2;
+  const years = h.mortgage_years ?? 25;
 
   let home: number;
+  let purchase: Household["purchase"] = null;
   if (h.housing === "buy") {
-    const principal = p[`sqm_buy_${h.area}`] * (family ? 90 : 55) * 0.8;
-    const r = Math.max(p.interest_rate ?? 5, 0.5) / 100 / 12;
-    home = (principal * r) / (1 - (1 + r) ** -300);
+    const value = p[`sqm_buy_${h.area}`] * (45 + 20 * (bedrooms - 1));
+    const r = Math.max(p.interest_rate ?? 5, 0.1) / 100 / 12;
+    const mortgage = (value * (1 - downPayment) * r) / (1 - (1 + r) ** -(years * 12));
+    home = mortgage + (value * 0.01) / 12;
+    purchase = { price: Math.round(value), down_payment: Math.round(value * downPayment) };
   } else {
-    home = family ? p[`apt3_${h.area}`] : p[`apt1_${h.area}`];
+    const one = p[`apt1_${h.area}`];
+    const three = p[`apt3_${h.area}`];
+    home = one + ((three - one) * (bedrooms - 1)) / 2;
   }
 
+  const pass = p.monthly_pass ?? b.transport;
+  const car = p.car_price / 96 + p.gasoline * 70 + (p.car_price * 0.04) / 12;
   const lines: Record<string, number> = {
     housing: home,
-    groceries: b.groceries * (h.adults + 0.6 * h.kids),
+    groceries: b.groceries * (1 + 0.5 * (h.adults - 1) + 0.3 * h.kids),
     dining: b.dining * (h.adults + 0.4 * h.kids),
-    transport: b.transport * h.adults + h.cars * (p.car_price / 72 + p.gasoline * 70 + 120),
-    utilities: b.utilities * (family ? 1.5 : 1),
-    lifestyle: b.lifestyle * h.adults,
-    childcare: h.kids * p.pre_school * 0.5,
+    transport: Math.max(h.adults - h.cars, 0) * pass + Math.max(b.transport - pass, 0) * h.adults + h.cars * car,
+    utilities: b.utilities * (1 + 0.25 * (bedrooms - 1)),
+    lifestyle: b.lifestyle * (h.adults + 0.5 * h.kids),
+    childcare: underSix * p.pre_school,
   };
-  for (const k in lines) lines[k] = Math.round(lines[k]);
   const total = Object.values(lines).reduce((a, v) => a + v, 0);
-  const income = profile.salary * h.adults;
+  for (const k in lines) lines[k] = Math.round(lines[k]);
+  const income = profile.salary * earners;
   return {
-    inputs: h,
+    inputs: { ...h, young_kids: underSix, earners, down_payment: downPayment, mortgage_years: years },
     lines,
-    total,
+    total: Math.round(total),
     range: [Math.round(total * 0.88), Math.round(total * 1.18)],
-    local_income: income,
+    local_income: Math.round(income),
     income_share: income ? Math.round((total / income) * 100) / 100 : null,
+    bedrooms,
+    purchase,
+    currency: "USD",
   };
 }
 

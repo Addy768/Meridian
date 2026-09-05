@@ -52,6 +52,7 @@ export interface Weather {
   condition: string;
   aqi: number | null;
   comfort: number;
+  comfort_now?: number | null;
   forecast: { date: string; max_c: number; min_c: number; condition: string }[];
   source: string;
 }
@@ -68,6 +69,7 @@ export type Channel = "safety" | "economy" | "transport" | "events";
 
 export interface News {
   sentiment: number | null;
+  confidence?: number;
   article_count: number;
   categories: Record<Channel, { articles: Article[]; sentiment: number | null }>;
 }
@@ -92,6 +94,10 @@ export interface HouseholdInputs {
   cars: number;
   housing: "rent" | "buy";
   area: "centre" | "outside";
+  young_kids?: number | null;
+  earners?: number | null;
+  down_payment?: number;
+  mortgage_years?: number;
 }
 
 export interface Household {
@@ -101,6 +107,9 @@ export interface Household {
   range: [number, number];
   local_income: number;
   income_share: number | null;
+  bedrooms: number;
+  purchase?: { price: number; down_payment: number } | null;
+  currency?: string;
 }
 
 export interface ModelInfo {
