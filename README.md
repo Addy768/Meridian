@@ -73,15 +73,43 @@ Each signal is expressed on the model's scale, so neutral conditions leave the s
 
 ## API
 
+Interactive docs at `http://localhost:8000/docs`. Money is USD unless `?currency=` is given.
+
 | Method | Path | |
 |---|---|---|
-| GET | `/api/health` | Status and active sources |
-| GET | `/api/cities` | All cities: score, tier, monthly cost, salary |
-| GET | `/api/city/{name}` | Snapshot: costs, model output, `index`, weather, news |
-| GET | `/api/city/{name}/household` | `adults, kids, cars, housing=rent\|buy, area=centre\|outside` |
+| GET | `/api/health` · `/api/ready` | Status / readiness (model loaded, store writable) |
+| GET | `/api/cities` | `q, tier, country, max_monthly, sort, order, limit, offset, currency` |
+| GET | `/api/city/{name}` | Snapshot: costs, model output, `index`, weather, news. `live=false` skips signals |
+| GET | `/api/city/{name}/household` | `adults, kids, young_kids, cars, earners, housing, area, down_payment, mortgage_years` |
+| GET | `/api/city/{name}/similar` | Look-alike cities by cost profile; `k`, `cheaper` |
+| GET | `/api/discover` | Cities that fit a household `budget` or `income` (≤70% rule) |
 | GET | `/api/compare?a=&b=` | Two snapshots |
+| GET | `/api/currencies` | Supported currency codes |
 | GET | `/api/model` | Training metrics, feature importance |
-| POST | `/api/chat` | `{session_id, message, city?}` → reply, city, household |
+| POST · DELETE | `/api/chat` · `/api/chat/{session}` | Guide message / reset a session |
+
+Errors are JSON: `{"code": "not_found" | "bad_request" | "rate_limited" | "fx_unavailable" | ..., "detail": "..."}`.
+
+## Backend design
+
+```
+backend/app/
+  main.py            app factory, lifespan, middleware
+  core/              config (pydantic-settings), retrying HTTP client, SQLite store,
+                     single-flight cache with stale fallback, rate limiter, errors, request tracing
+  domain/            engine (data + model), index blend, household model, discovery
+  services/          geo, weather, news, fx, assistant (Gemini)
+  api/routes/        meta, cities, guide
+  schemas.py         every request/response model
+```
+
+- **Caching** — weather/news per city 30 min, FX 12 h, geocodes forever, AI estimates 7 days. All in SQLite (`backend/.data/`), single-flight, and the last good value is served if an upstream fails.
+- **Weather** — comfort blends 40% now with 60% of the 5-day forecast; air quality uses EPA PM2.5 breakpoints.
+- **News** — only headlines naming the city, deduplicated, scored with VADER plus a cost-of-living lexicon, recency-weighted (5-day half-life) and shrunk toward neutral when evidence is thin.
+- **Household** — bedrooms from family size, rent interpolated between 1- and 3-bed prices, amortised mortgage + upkeep, OECD equivalence scale for food, childcare only for under-sixes, cars replace transit passes.
+- **Guide** — sessions persist 7 days, 20 messages/min per IP, Gemini structured output; off-atlas estimates must geocode to a real place and pass plausibility checks anchored to the country's charted prices.
+
+Quality gates: `ruff check app tests`, `ruff format --check app tests`, `pytest` (58 tests, no network needed). CI runs these plus the web typecheck and build.
 
 ## Structure
 
