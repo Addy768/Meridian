@@ -14,8 +14,9 @@ import { TierConfidence } from "@/components/city/TierConfidence";
 import { WeatherReadout } from "@/components/city/WeatherReadout";
 import { NewsChannels } from "@/components/city/NewsChannels";
 import { data } from "@/lib/data";
-import { TIER, pad, sentimentTone, usd } from "@/lib/format";
-import { useAsync } from "@/lib/hooks";
+import { TIER, pad, sentimentTone } from "@/lib/format";
+import { useAsync, useMoney } from "@/lib/hooks";
+import { usePrefs } from "@/lib/prefs";
 import { setContext } from "@/lib/store";
 
 const TINT = { Low: "#1fa6b8", Medium: "#6b4fe0", High: "#d1406a" } as const;
@@ -49,8 +50,10 @@ function Loading() {
 }
 
 export default function CityPage() {
+  const money = useMoney();
   const { slug } = useParams<{ slug: string }>();
-  const { data: city, error, loading } = useAsync(() => data.city(decodeURIComponent(slug)), [slug]);
+  const { currency } = usePrefs();
+  const { data: city, error, loading } = useAsync(() => data.city(decodeURIComponent(slug), currency), [slug, currency]);
 
   useEffect(() => {
     setContext({ household: null });
@@ -109,7 +112,7 @@ export default function CityPage() {
             </h1>
             <p className="rise mt-6 max-w-md text-lg text-ice/80" style={{ animationDelay: "200ms" }}>
               <span style={{ color: tier.color }}>{tier.name}</span> — ranked #{city.rank} of {city.of} by cost. A single
-              adult spends about {usd(city.monthly)} a month here.
+              adult spends about {money(city.monthly)} a month here.
             </p>
             {city.source === "estimated" && (
               <p className="hud rise mt-4 !text-mid">● Off-atlas city · prices estimated by AI</p>
@@ -131,7 +134,7 @@ export default function CityPage() {
         {/* readouts */}
         <Reveal className="grid grid-cols-2 gap-y-6 py-10 lg:grid-cols-4">
           <Readout label="Rank" value={`#${pad(city.rank, 3)}`} sub={`of ${city.of} cities`} />
-          <Readout label="Take-home" value={usd(city.salary)} sub="avg. net per month" />
+          <Readout label="Take-home" value={money(city.salary)} sub="avg. net per month" />
           <Readout label="Purchasing power" value={`${(city.salary / city.monthly).toFixed(2)}×`} sub="pay ÷ single-adult cost" />
           <Readout
             label="News mood"

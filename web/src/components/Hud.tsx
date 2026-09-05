@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { DATA_SOURCE } from "@/lib/data";
+import { CurrencyPicker } from "./CurrencyPicker";
 import { Mark } from "./Mark";
 
 const NAV = [
@@ -32,6 +33,7 @@ export function Hud() {
               {n.label}
             </Link>
           ))}
+          <CurrencyPicker />
           <span
             className="hud hidden items-center gap-1.5 border-l border-edge pl-5 md:flex"
             title={DATA_SOURCE === "mock" ? "Prices are real; weather, news and chat are simulated" : "Connected to the live API"}

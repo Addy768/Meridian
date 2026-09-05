@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CATEGORY_LABEL, usd } from "@/lib/format";
+import { CATEGORY_LABEL } from "@/lib/format";
+import { useMoney } from "@/lib/hooks";
 import type { CitySnapshot } from "@/lib/types";
 import { IndexRing } from "../IndexRing";
 
@@ -9,6 +10,7 @@ const VIEW = 560;
 
 /** The index dial with the six cost categories radiating out as light spokes, length ∝ spend. */
 export function Orbit({ city }: { city: CitySnapshot }) {
+  const money = useMoney();
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(VIEW);
 
@@ -53,7 +55,7 @@ export function Orbit({ city }: { city: CitySnapshot }) {
                 {CATEGORY_LABEL[key].toUpperCase()}
               </text>
               <text x={c + cos * rl} y={c + sin * rl + 15} textAnchor={anchor} fill="var(--color-ice)" fontSize={18} fontWeight={500}>
-                {usd(value)}
+                {money(value)}
                 <tspan fill="var(--color-dim)" fontFamily="var(--font-mono)" fontSize={11}>
                   {"  "}
                   {Math.round((value / total) * 100)}%

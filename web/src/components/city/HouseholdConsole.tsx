@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { data } from "@/lib/data";
-import { CATEGORY_LABEL, usd } from "@/lib/format";
+import { CATEGORY_LABEL } from "@/lib/format";
+import { useMoney } from "@/lib/hooks";
+import { usePrefs } from "@/lib/prefs";
 import { useAppContext } from "@/lib/store";
 import type { Household, HouseholdInputs } from "@/lib/types";
 
@@ -61,6 +63,8 @@ function Switch<T extends string>({ label, value, options, onChange }: { label: 
 }
 
 export function HouseholdConsole({ slug }: { slug: string }) {
+  const money = useMoney();
+  const { currency } = usePrefs();
   const { household: fromGuide } = useAppContext();
   const [inputs, setInputs] = useState<HouseholdInputs>(DEFAULTS);
   const [result, setResult] = useState<Household | null>(null);
@@ -71,11 +75,11 @@ export function HouseholdConsole({ slug }: { slug: string }) {
 
   useEffect(() => {
     let live = true;
-    data.household(slug, inputs).then((r) => live && setResult(r));
+    data.household(slug, inputs, currency).then((r) => live && setResult(r));
     return () => {
       live = false;
     };
-  }, [slug, inputs]);
+  }, [slug, inputs, currency]);
 
   const set = <K extends keyof HouseholdInputs>(k: K, v: HouseholdInputs[K]) => setInputs((s) => ({ ...s, [k]: v }));
   const lines = result ? Object.entries(result.lines).filter(([, v]) => v > 0) : [];
@@ -100,10 +104,10 @@ export function HouseholdConsole({ slug }: { slug: string }) {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="hud">Monthly budget</p>
-            <p className="glow-text mt-1 text-5xl font-medium tracking-tight tabular-nums">{result ? usd(result.total) : "—"}</p>
+            <p className="glow-text mt-1 text-5xl font-medium tracking-tight tabular-nums">{result ? money(result.total) : "—"}</p>
             {result && (
               <p className="mt-1 font-mono text-xs text-haze">
-                range {usd(result.range[0])} – {usd(result.range[1])}
+                range {money(result.range[0])} – {money(result.range[1])}
               </p>
             )}
           </div>
@@ -112,7 +116,7 @@ export function HouseholdConsole({ slug }: { slug: string }) {
             <p className="mt-1 text-3xl font-medium tabular-nums" style={{ color: shareColor }}>
               {share === null ? "—" : `${Math.round(share * 100)}%`}
             </p>
-            {result && <p className="font-mono text-xs text-haze">{usd(result.local_income)} / mo</p>}
+            {result && <p className="font-mono text-xs text-haze">{money(result.local_income)} / mo</p>}
           </div>
         </div>
 
@@ -130,7 +134,7 @@ export function HouseholdConsole({ slug }: { slug: string }) {
               <div className="h-px bg-edge">
                 <div className="h-px bg-glow shadow-[0_0_8px_var(--color-pulse)] transition-all duration-700 ease-out-expo" style={{ width: `${(v / max) * 100}%` }} />
               </div>
-              <span className="text-right tabular-nums">{usd(v)}</span>
+              <span className="text-right tabular-nums">{money(v)}</span>
             </li>
           ))}
         </ul>

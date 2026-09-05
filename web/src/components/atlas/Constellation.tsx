@@ -2,8 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { TIER, usd } from "@/lib/format";
+import { TIER } from "@/lib/format";
+import { useMoney } from "@/lib/hooks";
 import type { CitySummary } from "@/lib/types";
+
+/** "Nice" round values (1, 2, 3, 5 × 10ⁿ) inside a range, for a log axis in any currency. */
+function logTicks(lo: number, hi: number) {
+  const ticks: number[] = [];
+  for (let p = 10 ** Math.floor(Math.log10(lo)); p <= hi; p *= 10) {
+    for (const m of [1, 2, 3, 5]) if (m * p >= lo && m * p <= hi) ticks.push(m * p);
+  }
+  return ticks.length > 6 ? ticks.filter((_, i) => i % 2 === 0) : ticks;
+}
 
 const W = 1000;
 const H = 600;
@@ -14,6 +24,7 @@ const PAD = { l: 56, r: 24, t: 24, b: 48 };
  * Upper-left is the sweet spot — cheap to live in, well paid relative to prices.
  */
 export function Constellation({ cities, highlight }: { cities: CitySummary[]; highlight?: Set<string> }) {
+  const money = useMoney();
   const router = useRouter();
   const [hover, setHover] = useState<CitySummary | null>(null);
 
@@ -28,7 +39,7 @@ export function Constellation({ cities, highlight }: { cities: CitySummary[]; hi
       x,
       y,
       points: cities.map((c) => ({ c, px: x(c.monthly), py: y(c.salary / c.monthly) })),
-      xTicks: [300, 500, 1000, 2000, 3000].filter((v) => Math.log(v) >= cx0 && Math.log(v) <= cx1),
+      xTicks: logTicks(Math.exp(cx0), Math.exp(cx1)),
       yTicks: [0.5, 1, 1.5, 2, 2.5].filter((v) => v < py1),
     };
   }, [cities]);
@@ -47,7 +58,7 @@ export function Constellation({ cities, highlight }: { cities: CitySummary[]; hi
           <g key={v}>
             <line x1={x(v)} x2={x(v)} y1={PAD.t} y2={H - PAD.b} stroke="var(--color-edge)" strokeDasharray="2 6" />
             <text x={x(v)} y={H - PAD.b + 22} textAnchor="middle" fill="var(--color-dim)" fontFamily="var(--font-mono)" fontSize={11}>
-              {usd(v)}
+              {money(v)}
             </text>
           </g>
         ))}
@@ -111,7 +122,7 @@ export function Constellation({ cities, highlight }: { cities: CitySummary[]; hi
               {hover.score.toFixed(1)}
             </span>
             <span className="text-right font-mono text-xs text-haze">
-              {usd(hover.monthly)} / mo
+              {money(hover.monthly)} / mo
               <br />
               {(hover.salary / hover.monthly).toFixed(2)}× power
             </span>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { data } from "./data";
+import { money } from "./format";
 import { usePrefs } from "./prefs";
 import type { CitySummary } from "./types";
 
@@ -62,4 +63,10 @@ export function useCountUp(target: number, duration = 1200) {
     return () => cancelAnimationFrame(frame);
   }, [target, duration]);
   return value;
+}
+
+/** Formatter bound to the viewer's currency. */
+export function useMoney() {
+  const { currency } = usePrefs();
+  return (n: number) => money(n, currency);
 }

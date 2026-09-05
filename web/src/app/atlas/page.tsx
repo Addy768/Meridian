@@ -6,8 +6,8 @@ import clsx from "clsx";
 import { Tunnel } from "@/gl/Tunnel";
 import { Panel, Skeleton } from "@/components/Panel";
 import { Constellation } from "@/components/atlas/Constellation";
-import { TIER, pad, usd } from "@/lib/format";
-import { useCities } from "@/lib/hooks";
+import { TIER, pad } from "@/lib/format";
+import { useCities, useMoney } from "@/lib/hooks";
 import type { Tier } from "@/lib/types";
 
 const SORTS = {
@@ -20,6 +20,7 @@ const SORTS = {
 type Sort = keyof typeof SORTS;
 
 export default function AtlasPage() {
+  const money = useMoney();
   const { cities, error } = useCities();
   const [view, setView] = useState<"map" | "index">("map");
   const [tiers, setTiers] = useState<Set<Tier>>(new Set(["Low", "Medium", "High"]));
@@ -158,7 +159,7 @@ export default function AtlasPage() {
                             {c.score.toFixed(1)}
                           </span>
                         </span>
-                        <span className="hidden text-right tabular-nums md:block">{usd(c.monthly)}</span>
+                        <span className="hidden text-right tabular-nums md:block">{money(c.monthly)}</span>
                         <span className="hidden text-right font-mono text-sm text-haze tabular-nums md:block">
                           {(c.salary / c.monthly).toFixed(2)}×
                         </span>

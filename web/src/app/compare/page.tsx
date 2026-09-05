@@ -9,8 +9,9 @@ import { CitySearch } from "@/components/CitySearch";
 import { IndexRing } from "@/components/IndexRing";
 import { Panel, Skeleton } from "@/components/Panel";
 import { data } from "@/lib/data";
-import { CATEGORY_LABEL, TIER, sentimentTone, usd } from "@/lib/format";
-import { useAsync } from "@/lib/hooks";
+import { CATEGORY_LABEL, TIER, sentimentTone } from "@/lib/format";
+import { useAsync, useMoney } from "@/lib/hooks";
+import { usePrefs } from "@/lib/prefs";
 import { CATEGORIES, type CitySnapshot, type Household, type HouseholdInputs } from "@/lib/types";
 
 const PRESETS: { label: string; inputs: HouseholdInputs }[] = [
@@ -21,17 +22,20 @@ const PRESETS: { label: string; inputs: HouseholdInputs }[] = [
 ];
 
 function useSide({ slug, onPick, label }: { slug: string | null; onPick: (s: string) => void; label: string }) {
-  const { data: city, loading } = useAsync(() => (slug ? data.city(slug) : Promise.resolve(null)), [slug]);
+  const { currency } = usePrefs();
+  const { data: city, loading } = useAsync(() => (slug ? data.city(slug, currency) : Promise.resolve(null)), [slug, currency]);
   return { city, loading, picker: <CitySearch placeholder={label} onSelect={(c) => onPick(c.slug)} /> };
 }
 
-function Mirror({ label, a, b, format = usd, lowerIsBetter = true }: { label: string; a: number; b: number; format?: (n: number) => string; lowerIsBetter?: boolean }) {
+function Mirror({ label, a, b, format, lowerIsBetter = true }: { label: string; a: number; b: number; format?: (n: number) => string; lowerIsBetter?: boolean }) {
+  const money = useMoney();
+  const fmt = format ?? money;
   const max = Math.max(a, b, 1);
   const better = a === b ? null : (a < b) === lowerIsBetter ? "a" : "b";
   return (
     <div className="grid grid-cols-[1fr_7rem_1fr] items-center gap-3 sm:grid-cols-[1fr_9rem_1fr]">
       <div className="flex items-center justify-end gap-3">
-        <span className={clsx("font-mono text-sm tabular-nums", better === "a" ? "text-low" : "text-haze")}>{format(a)}</span>
+        <span className={clsx("font-mono text-sm tabular-nums", better === "a" ? "text-low" : "text-haze")}>{fmt(a)}</span>
         <div className="flex h-px w-full max-w-60 justify-end bg-edge">
           <div className="h-[3px] -translate-y-px bg-glow transition-all duration-700" style={{ width: `${(a / max) * 100}%` }} />
         </div>
@@ -41,7 +45,7 @@ function Mirror({ label, a, b, format = usd, lowerIsBetter = true }: { label: st
         <div className="h-px w-full max-w-60 bg-edge">
           <div className="h-[3px] -translate-y-px bg-glow transition-all duration-700" style={{ width: `${(b / max) * 100}%` }} />
         </div>
-        <span className={clsx("font-mono text-sm tabular-nums", better === "b" ? "text-low" : "text-haze")}>{format(b)}</span>
+        <span className={clsx("font-mono text-sm tabular-nums", better === "b" ? "text-low" : "text-haze")}>{fmt(b)}</span>
       </div>
     </div>
   );
@@ -60,6 +64,7 @@ function Head({ city }: { city: CitySnapshot }) {
 }
 
 function CompareView() {
+  const money = useMoney();
   const params = useSearchParams();
   const router = useRouter();
   const a = params.get("a");
@@ -119,7 +124,7 @@ function CompareView() {
           <p className="mx-auto mt-14 max-w-2xl text-center text-2xl leading-snug font-medium tracking-tight sm:text-3xl">
             Life in {B.city} runs{" "}
             <span style={{ color: diff > 0 ? "var(--color-high)" : "var(--color-low)" }}>
-              {usd(Math.abs(diff))} {diff > 0 ? "more" : "less"}
+              {money(Math.abs(diff))} {diff > 0 ? "more" : "less"}
             </span>{" "}
             a month than {A.city} for one adult.
           </p>

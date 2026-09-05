@@ -7,8 +7,8 @@ import { Tunnel } from "@/gl/Tunnel";
 import { Reveal } from "@/components/Reveal";
 import { CitySearch } from "@/components/CitySearch";
 import { Corners } from "@/components/Panel";
-import { useCities } from "@/lib/hooks";
-import { TIER, pad, usd } from "@/lib/format";
+import { useCities, useMoney } from "@/lib/hooks";
+import { TIER, pad } from "@/lib/format";
 
 const CHAPTERS = [
   { id: "enter", label: "Enter" },
@@ -89,6 +89,7 @@ function Chapter({
 }
 
 export default function Landing() {
+  const money = useMoney();
   const { cities } = useCities();
   const { progress, chapter } = useScrollState();
 
@@ -164,7 +165,7 @@ export default function Landing() {
         >
           That&apos;s the gap between the cheapest and the priciest month across our atlas. Meridian prices 55 everyday
           items — a one-bedroom downtown, a litre of milk, a transit pass, a cinema ticket — and rolls them into six
-          categories you can actually budget with. The median city costs {stats ? usd(stats.median) : "…"} a month.
+          categories you can actually budget with. The median city costs {stats ? money(stats.median) : "…"} a month.
         </Chapter>
 
         <Chapter
