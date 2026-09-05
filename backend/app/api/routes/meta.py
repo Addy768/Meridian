@@ -22,6 +22,16 @@ def health():
     )
 
 
+@router.get("/ready")
+async def ready():
+    """Readiness probe: model loaded and cache store writable."""
+    from ...core.store import get_store
+    from ...domain.engine import get_engine
+
+    await get_store().set("ready:probe", 1, ttl=60)
+    return {"ready": True, "cities": len(get_engine().df)}
+
+
 @router.get("/model")
 def model_info():
     return json.loads((BACKEND_ROOT / "artifacts" / "metrics.json").read_text())

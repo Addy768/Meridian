@@ -11,3 +11,4 @@ next-env.d.ts
 
 # local SQLite cache
 backend/.data/
+.ruff_cache/
