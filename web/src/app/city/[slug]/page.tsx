@@ -13,6 +13,7 @@ import { SignalStack } from "@/components/city/SignalStack";
 import { TierConfidence } from "@/components/city/TierConfidence";
 import { WeatherReadout } from "@/components/city/WeatherReadout";
 import { NewsChannels } from "@/components/city/NewsChannels";
+import { LookAlikes } from "@/components/city/LookAlikes";
 import { data } from "@/lib/data";
 import { TIER, pad, sentimentTone } from "@/lib/format";
 import { useAsync, useMoney } from "@/lib/hooks";
@@ -177,6 +178,14 @@ export default function CityPage() {
               <NewsChannels news={city.news} />
             </Panel>
           </Reveal>
+
+          {city.source === "dataset" && (
+            <Reveal className="lg:col-span-12">
+              <Panel index="07" label="Look-alike cities" aside="by cost profile">
+                <LookAlikes slug={city.slug} score={city.index.score} />
+              </Panel>
+            </Reveal>
+          )}
         </div>
       </main>
     </>
