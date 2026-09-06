@@ -5,83 +5,34 @@ import clsx from "clsx";
 import { data } from "@/lib/data";
 import { CATEGORY_LABEL } from "@/lib/format";
 import { useMoney } from "@/lib/hooks";
-import { usePrefs } from "@/lib/prefs";
+import { DEFAULT_HOUSEHOLD, setPrefs, usePrefs } from "@/lib/prefs";
 import { useAppContext } from "@/lib/store";
-import type { Household, HouseholdInputs } from "@/lib/types";
-
-const DEFAULTS: HouseholdInputs = { adults: 1, kids: 0, cars: 0, housing: "rent", area: "centre" };
-
-function Counter({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
-  return (
-    <div className="flex items-center justify-between border-b border-edge py-3">
-      <span className="hud">{label}</span>
-      <div className="flex items-center gap-1 font-mono">
-        <button
-          onClick={() => onChange(value - 1)}
-          disabled={value <= min}
-          aria-label={`Decrease ${label}`}
-          className="size-7 text-haze transition hover:text-ice disabled:opacity-20"
-        >
-          −
-        </button>
-        <span className="w-6 text-center text-lg text-ice tabular-nums">{value}</span>
-        <button
-          onClick={() => onChange(value + 1)}
-          disabled={value >= max}
-          aria-label={`Increase ${label}`}
-          className="size-7 text-haze transition hover:text-ice disabled:opacity-20"
-        >
-          +
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function Switch<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <div className="flex items-center justify-between border-b border-edge py-3">
-      <span className="hud">{label}</span>
-      <div className="flex gap-1" role="radiogroup" aria-label={label}>
-        {options.map(([v, l]) => (
-          <button
-            key={v}
-            role="radio"
-            aria-checked={value === v}
-            onClick={() => onChange(v)}
-            className={clsx(
-              "hud rounded-sm px-2.5 py-1 transition",
-              value === v ? "bg-pulse/25 !text-ice ring-1 ring-pulse/60" : "hover:!text-ice",
-            )}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
+import type { Household } from "@/lib/types";
+import { HouseholdControls } from "../HouseholdControls";
 
 export function HouseholdConsole({ slug }: { slug: string }) {
   const money = useMoney();
-  const { currency } = usePrefs();
+  const { currency, household: inputs } = usePrefs();
   const { household: fromGuide } = useAppContext();
-  const [inputs, setInputs] = useState<HouseholdInputs>(DEFAULTS);
   const [result, setResult] = useState<Household | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
+  // The guide can set the household from a plain-English description
   useEffect(() => {
-    if (fromGuide) setInputs(fromGuide.inputs);
+    if (fromGuide) setPrefs({ household: fromGuide.inputs });
   }, [fromGuide]);
 
   useEffect(() => {
     let live = true;
-    data.household(slug, inputs, currency).then((r) => live && setResult(r));
+    data
+      .household(slug, inputs, currency)
+      .then((r) => live && (setResult(r), setError(null)))
+      .catch((e: Error) => live && setError(e.message));
     return () => {
       live = false;
     };
   }, [slug, inputs, currency]);
 
-  const set = <K extends keyof HouseholdInputs>(k: K, v: HouseholdInputs[K]) => setInputs((s) => ({ ...s, [k]: v }));
   const lines = result ? Object.entries(result.lines).filter(([, v]) => v > 0) : [];
   const max = Math.max(...lines.map(([, v]) => v), 1);
   const share = result?.income_share ?? null;
@@ -89,16 +40,11 @@ export function HouseholdConsole({ slug }: { slug: string }) {
 
   return (
     <div className="grid gap-8 md:grid-cols-[minmax(0,15rem)_1fr]">
-      <div>
-        <Counter label="Adults" value={inputs.adults} min={1} max={4} onChange={(n) => set("adults", n)} />
-        <Counter label="Kids" value={inputs.kids} min={0} max={6} onChange={(n) => set("kids", n)} />
-        <Counter label="Cars" value={inputs.cars} min={0} max={3} onChange={(n) => set("cars", n)} />
-        <Switch label="Home" value={inputs.housing} options={[["rent", "Rent"], ["buy", "Buy"]]} onChange={(v) => set("housing", v)} />
-        <Switch label="Area" value={inputs.area} options={[["centre", "Centre"], ["outside", "Suburbs"]]} onChange={(v) => set("area", v)} />
-        <button onClick={() => setInputs(DEFAULTS)} className="hud mt-4 hover:!text-ice">
-          ↺ Reset
-        </button>
-      </div>
+      <HouseholdControls
+        value={inputs}
+        onChange={(household) => setPrefs({ household })}
+        onReset={() => setPrefs({ household: DEFAULT_HOUSEHOLD })}
+      />
 
       <div className={clsx("transition-opacity duration-300", !result && "opacity-30")}>
         <div className="flex flex-wrap items-end justify-between gap-6">
@@ -138,6 +84,30 @@ export function HouseholdConsole({ slug }: { slug: string }) {
             </li>
           ))}
         </ul>
+
+        {result && (
+          <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 border-t border-edge pt-4 font-mono text-xs">
+            <div>
+              <dt className="hud !text-[10px]">Home</dt>
+              <dd className="text-ice">
+                {result.bedrooms} bedroom{result.bedrooms > 1 ? "s" : ""} · {result.inputs.area === "centre" ? "centre" : "suburbs"}
+              </dd>
+            </div>
+            {result.purchase && (
+              <>
+                <div>
+                  <dt className="hud !text-[10px]">Purchase price</dt>
+                  <dd className="text-ice">{money(result.purchase.price)}</dd>
+                </div>
+                <div>
+                  <dt className="hud !text-[10px]">Deposit needed</dt>
+                  <dd className="text-ice">{money(result.purchase.down_payment)}</dd>
+                </div>
+              </>
+            )}
+          </dl>
+        )}
+        {error && <p className="mt-4 text-sm text-high">{error}</p>}
         {fromGuide && (
           <p className="hud mt-5 !text-glow">● Set by the guide from your description</p>
         )}
