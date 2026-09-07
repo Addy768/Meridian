@@ -53,7 +53,8 @@ class Engine:
         self.X = self.norm.transform(self.raw)
         self.base_scores = np.clip(self.xgb.predict(self.X), 0, 10)
         self.by_slug = {s: i for i, s in enumerate(self.df["slug"])}
-        self._profiles: dict[int, dict] = {}
+        self._model = self.model_outputs(self.X)
+        self._profiles = [self._build_profile(i) for i in range(len(self.df))]
 
     @property
     def names(self) -> list[str]:
@@ -104,33 +105,44 @@ class Engine:
 
     # ---- model --------------------------------------------------------
 
+    def model_outputs(self, X: pd.DataFrame) -> list[dict]:
+        """Score, tier probabilities and per-feature SHAP contributions for every row, in one batch."""
+        scores = np.clip(self.xgb.predict(X), 0, 10)
+        contribs = self.xgb.get_booster().predict(DMatrix(X), pred_contribs=True)
+        probs = self.clf.predict_proba(X)
+        features = X[FEATURES].to_numpy()
+        out = []
+        for score, row_contribs, row_probs, row_features in zip(scores, contribs, probs, features, strict=True):
+            score = float(score)
+            out.append(
+                {
+                    "score": score,
+                    "tier": tier_for(score),
+                    "tier_probabilities": {
+                        c: round(float(p), 3) for c, p in zip(self.clf.classes_, row_probs, strict=True)
+                    },
+                    "baseline": round(float(row_contribs[-1]), 3),
+                    "contributions": sorted(
+                        (
+                            {
+                                "feature": f,
+                                "label": FEATURE_LABELS[f],
+                                "value": round(float(c), 3),
+                                "index": round(float(x), 3),
+                            }
+                            for f, c, x in zip(FEATURES, row_contribs[:-1], row_features, strict=True)
+                        ),
+                        key=lambda d: -abs(d["value"]),
+                    ),
+                }
+            )
+        return out
+
     def infer(self, X: pd.DataFrame) -> dict:
-        score = float(np.clip(self.xgb.predict(X)[0], 0, 10))
-        contribs = self.xgb.get_booster().predict(DMatrix(X), pred_contribs=True)[0]
-        probs = self.clf.predict_proba(X)[0]
-        return {
-            "score": score,
-            "tier": tier_for(score),
-            "tier_probabilities": {c: round(float(p), 3) for c, p in zip(self.clf.classes_, probs, strict=False)},
-            "baseline": round(float(contribs[-1]), 3),
-            "contributions": sorted(
-                (
-                    {
-                        "feature": f,
-                        "label": FEATURE_LABELS[f],
-                        "value": round(float(c), 3),
-                        "index": round(float(X[f].iloc[0]), 3),
-                    }
-                    for f, c in zip(FEATURES, contribs[:-1], strict=False)
-                ),
-                key=lambda d: -abs(d["value"]),
-            ),
-        }
+        return self.model_outputs(X)[0]
 
     def profile(self, i: int) -> dict:
-        """Static city profile (memoised; callers must not mutate it)."""
-        if i not in self._profiles:
-            self._profiles[i] = self._build_profile(i)
+        """Static city profile, precomputed at startup (callers must not mutate it)."""
         return self._profiles[i]
 
     def _build_profile(self, i: int) -> dict:
@@ -144,7 +156,7 @@ class Engine:
             "rank": int((self.base_scores > self.base_scores[i]).sum()) + 1,
             "of": len(self.df),
             "prices": {k: round(float(row[k]), 2) for k in PRICE_FIELDS},
-            "model": self.infer(X),
+            "model": self._model[i],
             "purchasing_power": round(float(X["purchasing_power"].iloc[0]), 3),
         }
 
