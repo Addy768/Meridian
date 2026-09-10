@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Hud } from "@/components/Hud";
 import { CommandBar } from "@/components/CommandBar";
+import { Toaster } from "@/components/Toaster";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Hud />
         <div id="main">{children}</div>
         <CommandBar />
+        <Toaster />
       </body>
     </html>
   );

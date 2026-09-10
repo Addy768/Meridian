@@ -9,7 +9,8 @@
  */
 
 import * as sim from "./mock";
-import { getPrefs } from "./prefs";
+import { getPrefs, setPrefs } from "./prefs";
+import { notify } from "./toast";
 import type {
   BudgetMatch,
   ChatResponse,
@@ -200,13 +201,29 @@ const mock = {
 const cur = () => getPrefs().currency;
 const api = DATA_SOURCE === "api";
 
+/** If exchange rates are down, switch the viewer to USD (which never needs rates) and retry once. */
+async function withCurrency<T>(currency: string, call: (currency: string) => Promise<T>): Promise<T> {
+  try {
+    return await call(currency);
+  } catch (e) {
+    if (e instanceof ApiError && e.code === "fx_unavailable" && currency !== "USD") {
+      notify(`Exchange rates are unavailable right now, so prices are shown in USD.`, "warn");
+      setPrefs({ currency: "USD" });
+      return call("USD");
+    }
+    throw e;
+  }
+}
+
 export const data = {
   currencies: () => (api ? live.currencies() : mock.currencies()),
-  cities: (currency = cur()) => (api ? live.cities(currency) : mock.cities(currency)),
-  city: (q: string, currency = cur()) => (api ? live.city(q, currency) : mock.city(q, currency)),
-  household: (q: string, h: HouseholdInputs, currency = cur()) => (api ? live.household(q, h, currency) : mock.household(q, h, currency)),
-  similar: (q: string, cheaper = false, currency = cur()) => (api ? live.similar(q, cheaper, currency) : mock.similar(q, cheaper, currency)),
-  discover: (d: DiscoverQuery, currency = cur()) => (api ? live.discover(d, currency) : mock.discover(d, currency)),
+  cities: (currency = cur()) => withCurrency(currency, (c) => (api ? live.cities(c) : mock.cities(c))),
+  city: (q: string, currency = cur()) => withCurrency(currency, (c) => (api ? live.city(q, c) : mock.city(q, c))),
+  household: (q: string, h: HouseholdInputs, currency = cur()) =>
+    withCurrency(currency, (c) => (api ? live.household(q, h, c) : mock.household(q, h, c))),
+  similar: (q: string, cheaper = false, currency = cur()) =>
+    withCurrency(currency, (c) => (api ? live.similar(q, cheaper, c) : mock.similar(q, cheaper, c))),
+  discover: (d: DiscoverQuery, currency = cur()) => withCurrency(currency, (c) => (api ? live.discover(d, c) : mock.discover(d, c))),
   model: () => (api ? live.model() : mock.model()),
   chat: (session: string, message: string, city?: string) => (api ? live.chat(session, message, city) : mock.chat(session, message, city)),
   resetChat: (session: string) => (api ? live.resetChat(session) : mock.resetChat(session)),

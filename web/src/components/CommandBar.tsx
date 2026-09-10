@@ -90,6 +90,12 @@ export function CommandBar() {
     }
   };
 
+  const reset = async () => {
+    setMessages([]);
+    setContext({ household: null });
+    await data.resetChat(sid.current).catch(() => {});
+  };
+
   const prompts = onCityPage ? cityPrompts(city.name.split(",")[0]) : GLOBAL_PROMPTS;
 
   return (
@@ -99,7 +105,7 @@ export function CommandBar() {
         <div className="w-full max-w-2xl">
           <div
             className={clsx(
-              "glass relative mb-2 overflow-hidden rounded-sm transition-all duration-500 ease-out-expo",
+              "glass relative mb-2 overflow-hidden rounded-sm !bg-abyss/95 transition-all duration-500 ease-out-expo",
               open ? "max-h-[min(30rem,60vh)] opacity-100" : "pointer-events-none max-h-0 translate-y-2 opacity-0",
             )}
           >
@@ -108,9 +114,16 @@ export function CommandBar() {
               <span className="hud">
                 Guide {onCityPage && <span className="text-dim">· {city.name}</span>}
               </span>
-              <button onClick={() => setOpen(false)} className="hud hover:!text-ice">
-                Close · Esc
-              </button>
+              <div className="flex gap-4">
+                {messages.length > 0 && (
+                  <button onClick={reset} className="hud hover:!text-ice">
+                    New chat
+                  </button>
+                )}
+                <button onClick={() => setOpen(false)} className="hud hover:!text-ice">
+                  Close · Esc
+                </button>
+              </div>
             </div>
             <div ref={log} className="max-h-[min(25rem,50vh)] space-y-4 overflow-y-auto p-4 text-[15px] leading-relaxed">
               {messages.length === 0 && (

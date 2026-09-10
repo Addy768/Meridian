@@ -54,7 +54,7 @@ export default function CityPage() {
   const money = useMoney();
   const { slug } = useParams<{ slug: string }>();
   const { currency } = usePrefs();
-  const { data: city, error, loading } = useAsync(() => data.city(decodeURIComponent(slug), currency), [slug, currency]);
+  const { data: city, error, errorCode, loading, reload } = useAsync(() => data.city(decodeURIComponent(slug), currency), [slug, currency]);
 
   useEffect(() => {
     setContext({ household: null });
@@ -76,12 +76,21 @@ export default function CityPage() {
       <>
         <Tunnel mode="drift" intensity={0.4} />
         <main className="flex min-h-screen flex-col items-center justify-center px-5 text-center">
-          <p className="hud mb-4 !text-high">Signal lost</p>
-          <h1 className="text-4xl font-medium tracking-tight sm:text-6xl">Off the map</h1>
+          <p className="hud mb-4 !text-high">{errorCode === "not_found" ? "Unknown coordinates" : "Signal lost"}</p>
+          <h1 className="text-4xl font-medium tracking-tight sm:text-6xl">
+            {errorCode === "not_found" ? "Off the map" : "Can't reach this city"}
+          </h1>
           <p className="mt-4 max-w-md text-haze">{error}</p>
-          <Link href="/atlas" className="hud mt-10 !text-glow hover:!text-ice">
-            ← Back to the atlas
-          </Link>
+          <div className="mt-10 flex gap-6">
+            {errorCode !== "not_found" && (
+              <button onClick={reload} className="hud !text-glow hover:!text-ice">
+                ↻ Try again
+              </button>
+            )}
+            <Link href="/atlas" className="hud !text-glow hover:!text-ice">
+              ← Back to the atlas
+            </Link>
+          </div>
         </main>
       </>
     );

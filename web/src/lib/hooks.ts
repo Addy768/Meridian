@@ -25,23 +25,28 @@ export function useCities() {
 }
 
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
-  const [state, setState] = useState<{ data: T | null; error: string | null; loading: boolean }>({
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<{ data: T | null; error: string | null; errorCode: string | null; loading: boolean }>({
     data: null,
     error: null,
+    errorCode: null,
     loading: true,
   });
   useEffect(() => {
     let live = true;
-    setState((s) => ({ ...s, loading: true, error: null }));
+    setState((s) => ({ ...s, loading: true, error: null, errorCode: null }));
     fn()
-      .then((d) => live && setState({ data: d, error: null, loading: false }))
-      .catch((e: Error) => live && setState({ data: null, error: e.message, loading: false }));
+      .then((d) => live && setState({ data: d, error: null, errorCode: null, loading: false }))
+      .catch(
+        (e: Error & { code?: string }) =>
+          live && setState({ data: null, error: e.message, errorCode: e.code ?? "error", loading: false }),
+      );
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return state;
+  }, [...deps, attempt]);
+  return { ...state, reload: () => setAttempt((n) => n + 1) };
 }
 
 /** Counts up to a number for instrument-style readouts. */
