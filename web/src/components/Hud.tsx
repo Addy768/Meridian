@@ -9,8 +9,9 @@ import { Mark } from "./Mark";
 
 const NAV = [
   { href: "/atlas", label: "Atlas" },
-  { href: "/compare", label: "Compare" },
-  { href: "/method", label: "Method" },
+  { href: "/discover", label: "Discover" },
+  { href: "/compare", label: "Compare", desktop: true },
+  { href: "/method", label: "Method", desktop: true },
 ];
 
 export function Hud() {
@@ -27,7 +28,7 @@ export function Hud() {
             <Link
               key={n.href}
               href={n.href}
-              className={clsx("hud transition hover:!text-ice", path.startsWith(n.href) && "!text-ice")}
+              className={clsx("hud transition hover:!text-ice", path.startsWith(n.href) && "!text-ice", n.desktop && "hidden sm:inline")}
             >
               {path.startsWith(n.href) && <span className="mr-1.5 text-pulse">●</span>}
               {n.label}

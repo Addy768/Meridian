@@ -298,6 +298,9 @@ export default function Landing() {
               <Link href="/atlas" className="hud glass relative rounded-sm px-5 py-3 !text-ice transition hover:bg-pulse/20">
                 <Corners /> Open the full atlas →
               </Link>
+              <Link href="/discover" className="hud rounded-sm px-5 py-3 transition hover:!text-ice">
+                Where can we afford? →
+              </Link>
               <Link href="/compare" className="hud rounded-sm px-5 py-3 transition hover:!text-ice">
                 Compare two cities →
               </Link>
