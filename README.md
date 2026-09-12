@@ -15,6 +15,7 @@
 | `/` | Scroll journey through a WebGL tunnel: six chapters explaining cost, the index, live signals, households and the atlas |
 | `/atlas` | Star map of every city (monthly cost × purchasing power) plus a sortable, filterable index |
 | `/city/[slug]` | Observatory view: index dial with radiating cost spokes, household budget console, index drivers, signal composition, tier confidence, live conditions, local news channels |
+| `/discover` | Where can we afford? Prices your household in all 160 cities against a budget, an income or local salaries |
 | `/compare` | Two dials on one line, mirrored category spend, household presets across both cities, pay and conditions |
 | `/method` | Pipeline, blend formula, feature importance, held-out metrics, sources |
 | Guide (`Ctrl K`) | Command bar on every page; understands "2 adults and a kid buying in the suburbs, compare to Toronto" and drives the budget console |
@@ -33,10 +34,12 @@
 
 The web app reads through one layer (`web/src/lib/data.ts`), switched by `NEXT_PUBLIC_DATA_SOURCE`:
 
-- **`mock`** (default) — runs entirely in the browser. City prices and model output are real, exported from the trained backend into `web/public/mock`. Weather, news and chat are deterministic simulations, and the HUD shows **Sim feed**.
-- **`api`** — talks to the FastAPI backend with the same response shapes. The HUD shows **Live**.
+- **`api`** (default) talks to the FastAPI backend. The HUD shows **Live**.
+- **`mock`** runs entirely in the browser for offline UI work. City prices and model output are real (exported from the trained backend into `web/public/mock`), discover and look-alike results match the API exactly, and weather, news, chat and exchange rates are simulated. The HUD shows **Sim feed**.
 
 Regenerate mock data after retraining: `npm run mock:export` (from `web/`).
+
+Viewer preferences (currency and household) are saved in the browser and follow you across pages.
 
 ## Run
 
@@ -56,7 +59,7 @@ python -m app.ml.train
 uvicorn app.main:app --reload --port 8000
 ```
 
-Then set `NEXT_PUBLIC_DATA_SOURCE=api` in `web/.env.local`. Or run both with `docker compose up --build`.
+The web app uses the API by default (`NEXT_PUBLIC_DATA_SOURCE=api` in `web/.env.local`). Or run both with `docker compose up --build`.
 
 ## The Meridian Index
 
