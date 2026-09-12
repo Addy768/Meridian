@@ -82,3 +82,17 @@ def convert_summary(row: dict, code: str, k: float) -> dict:
         if row.get(f) is not None:
             out[f] = _r(row[f], k)
     return out
+
+
+def convert_equivalent(e: dict, code: str, k: float) -> dict:
+    if code == "USD":
+        return {**e, "currency": "USD"}
+    money = ("salary", "leftover", "same_lifestyle", "same_savings_rate", "destination_local_income")
+    return {
+        **e,
+        **{f: _r(e[f], k) for f in money if e[f] is not None},
+        "origin": {**e["origin"], "household_total": _r(e["origin"]["household_total"], k)},
+        "destination": {**e["destination"], "household_total": _r(e["destination"]["household_total"], k)},
+        "lines": {n: {s: _r(v, k) for s, v in pair.items()} for n, pair in e["lines"].items()},
+        "currency": code,
+    }

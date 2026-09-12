@@ -151,6 +151,31 @@ class Household(BaseModel):
     currency: str = "USD"
 
 
+class Place(BaseModel):
+    name: str
+    slug: str
+    household_total: int
+
+
+class LinePair(BaseModel):
+    origin: int
+    destination: int
+
+
+class SalaryEquivalent(BaseModel):
+    origin: Place
+    destination: Place
+    salary: int
+    leftover: int
+    same_lifestyle: int
+    same_savings_rate: int | None
+    cost_ratio: float | None
+    destination_local_income: int
+    vs_local_income: float | None
+    lines: dict[str, LinePair]
+    currency: str = "USD"
+
+
 class Comparison(BaseModel):
     a: CitySnapshot
     b: CitySnapshot

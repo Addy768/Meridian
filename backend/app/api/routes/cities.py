@@ -7,7 +7,18 @@ from ...core.errors import BadRequest, NotFound
 from ...domain import discovery
 from ...domain import household as hh
 from ...domain.engine import get_engine
-from ...schemas import BudgetMatch, CitySnapshot, CitySummary, Comparison, Household, HouseholdInputs, SimilarCity, Tier
+from ...domain.equivalence import salary_equivalent
+from ...schemas import (
+    BudgetMatch,
+    CitySnapshot,
+    CitySummary,
+    Comparison,
+    Household,
+    HouseholdInputs,
+    SalaryEquivalent,
+    SimilarCity,
+    Tier,
+)
 from ...services import fx
 from ..snapshots import resolve_profile, snapshot
 
@@ -79,6 +90,21 @@ async def discover(
     usd = lambda v: v / rate if v is not None else None
     rows = discovery.budget_fit(get_engine(), to_domain(inputs), usd(budget), usd(income), limit)
     return [fx.convert_summary(r, code, rate) for r in rows]
+
+
+@router.get("/equivalent", response_model=SalaryEquivalent)
+async def equivalent(
+    inputs: Annotated[HouseholdInputs, Depends()],
+    origin: str = Query(..., alias="from", description="City you live in now"),
+    destination: str = Query(..., alias="to", description="City you're considering"),
+    salary: float = Query(..., gt=0, description="Household take-home pay per month, in `currency`"),
+    currency: str | None = Currency,
+):
+    """What take-home pay keeps the same life after moving from one city to another."""
+    code, rate = await fx.rate_for(currency)
+    a, b = await asyncio.gather(resolve_profile(origin), resolve_profile(destination))
+    result = salary_equivalent(a, b, to_domain(inputs), salary / rate)
+    return fx.convert_equivalent(result, code, rate)
 
 
 @router.get("/compare", response_model=Comparison)
