@@ -8,6 +8,7 @@ import { Tunnel } from "@/gl/Tunnel";
 import { CitySearch } from "@/components/CitySearch";
 import { IndexRing } from "@/components/IndexRing";
 import { Panel, Skeleton } from "@/components/Panel";
+import { SalaryBridge } from "@/components/compare/SalaryBridge";
 import { data } from "@/lib/data";
 import { CATEGORY_LABEL, TIER, sentimentTone } from "@/lib/format";
 import { useAsync, useMoney } from "@/lib/hooks";
@@ -169,6 +170,10 @@ function CompareView() {
               ) : (
                 <Skeleton className="h-16" />
               )}
+            </Panel>
+
+            <Panel label="What would I need to earn?" aside={`${A.city} → ${B.city}`}>
+              <SalaryBridge a={A} b={B} />
             </Panel>
 
             <Panel label="Pay & conditions">

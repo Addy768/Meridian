@@ -20,6 +20,7 @@ import type {
   Household,
   HouseholdInputs,
   ModelInfo,
+  SalaryEquivalent,
   SimilarCity,
 } from "./types";
 
@@ -87,6 +88,8 @@ const live = {
     request<SimilarCity[]>(`/api/city/${encodeURIComponent(q)}/similar?${query({ k: 6, cheaper, currency })}`),
   discover: (d: DiscoverQuery, currency: string) =>
     request<BudgetMatch[]>(`/api/discover?${query({ ...d.household, budget: d.budget, income: d.income, limit: d.limit, currency })}`),
+  equivalent: (from: string, to: string, h: HouseholdInputs, salary: number, currency: string) =>
+    request<SalaryEquivalent>(`/api/equivalent?${query({ from, to, salary, ...h, currency })}`),
   model: () => request<ModelInfo>("/api/model"),
   chat: (session_id: string, message: string, city?: string) =>
     request<ChatResponse>("/api/chat", {
@@ -160,6 +163,12 @@ const mock = {
     return rows.map((r) => sim.convertSummary(r, rate) as BudgetMatch);
   },
 
+  async equivalent(from: string, to: string, h: HouseholdInputs, salary: number, currency: string) {
+    const [a, b] = await Promise.all([mock.resolve(from), mock.resolve(to)]);
+    await latency(120);
+    return sim.convertEquivalent(sim.salaryEquivalent(a, b, h, salary / sim.rateFor(currency)), currency);
+  },
+
   model: () => staticJson<ModelInfo>("/mock/model.json"),
 
   sessions: new Map<string, { city: string | null; household: Partial<HouseholdInputs> }>(),
@@ -224,6 +233,8 @@ export const data = {
   similar: (q: string, cheaper = false, currency = cur()) =>
     withCurrency(currency, (c) => (api ? live.similar(q, cheaper, c) : mock.similar(q, cheaper, c))),
   discover: (d: DiscoverQuery, currency = cur()) => withCurrency(currency, (c) => (api ? live.discover(d, c) : mock.discover(d, c))),
+  equivalent: (from: string, to: string, h: HouseholdInputs, salary: number, currency = cur()) =>
+    withCurrency(currency, (c) => (api ? live.equivalent(from, to, h, salary, c) : mock.equivalent(from, to, h, salary, c))),
   model: () => (api ? live.model() : mock.model()),
   chat: (session: string, message: string, city?: string) => (api ? live.chat(session, message, city) : mock.chat(session, message, city)),
   resetChat: (session: string) => (api ? live.resetChat(session) : mock.resetChat(session)),

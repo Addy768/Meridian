@@ -16,6 +16,7 @@ import type {
   CitySummary,
   Household,
   HouseholdInputs,
+  SalaryEquivalent,
   IndexScore,
   News,
   SimilarCity,
@@ -378,6 +379,44 @@ export function budgetFit(all: CityProfile[], h: HouseholdInputs, budget?: numbe
   else if (income !== undefined) rows.sort((a, b) => b.savings_rate! - a.savings_rate!);
   else rows.sort((a, b) => (a.income_share ?? 99) - (b.income_share ?? 99));
   return rows.slice(0, limit);
+}
+
+// ---- salary equivalence (mirrors backend/app/domain/equivalence.py) -------------
+
+export function salaryEquivalent(origin: CityProfile, destination: CityProfile, h: HouseholdInputs, salary: number): SalaryEquivalent {
+  const a = household(origin, h);
+  const b = household(destination, h);
+  const sameLifestyle = salary - a.total + b.total;
+  return {
+    origin: { name: origin.name, slug: origin.slug, household_total: a.total },
+    destination: { name: destination.name, slug: destination.slug, household_total: b.total },
+    salary: Math.round(salary),
+    leftover: Math.round(salary - a.total),
+    same_lifestyle: Math.round(sameLifestyle),
+    same_savings_rate: a.total ? Math.round((salary * b.total) / a.total) : null,
+    cost_ratio: a.total ? round(b.total / a.total, 3) : null,
+    destination_local_income: b.local_income,
+    vs_local_income: b.local_income ? round(sameLifestyle / b.local_income, 2) : null,
+    lines: Object.fromEntries(Object.keys(a.lines).map((k) => [k, { origin: a.lines[k], destination: b.lines[k] }])),
+  };
+}
+
+export function convertEquivalent(e: SalaryEquivalent, currency: string): SalaryEquivalent {
+  const k = rateFor(currency);
+  if (k === 1) return { ...e, currency: "USD" };
+  const c = (v: number) => conv(v, k);
+  return {
+    ...e,
+    salary: c(e.salary),
+    leftover: c(e.leftover),
+    same_lifestyle: c(e.same_lifestyle),
+    same_savings_rate: e.same_savings_rate === null ? null : c(e.same_savings_rate),
+    destination_local_income: c(e.destination_local_income),
+    origin: { ...e.origin, household_total: c(e.origin.household_total) },
+    destination: { ...e.destination, household_total: c(e.destination.household_total) },
+    lines: Object.fromEntries(Object.entries(e.lines).map(([n, p]) => [n, { origin: c(p.origin), destination: c(p.destination) }])),
+    currency,
+  };
 }
 
 export type { ChatResponse };

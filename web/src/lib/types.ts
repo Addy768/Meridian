@@ -124,6 +124,20 @@ export interface Household {
   currency?: string;
 }
 
+export interface SalaryEquivalent {
+  origin: { name: string; slug: string; household_total: number };
+  destination: { name: string; slug: string; household_total: number };
+  salary: number;
+  leftover: number;
+  same_lifestyle: number;
+  same_savings_rate: number | null;
+  cost_ratio: number | null;
+  destination_local_income: number;
+  vs_local_income: number | null;
+  lines: Record<string, { origin: number; destination: number }>;
+  currency?: string;
+}
+
 export interface ModelInfo {
   rows: number;
   regressor: { mae: number; r2: number };
