@@ -14,6 +14,7 @@ import { TierConfidence } from "@/components/city/TierConfidence";
 import { WeatherReadout } from "@/components/city/WeatherReadout";
 import { NewsChannels } from "@/components/city/NewsChannels";
 import { LookAlikes } from "@/components/city/LookAlikes";
+import { SaveButton } from "@/components/SaveButton";
 import { data } from "@/lib/data";
 import { TIER, pad, sentimentTone } from "@/lib/format";
 import { useAsync, useMoney } from "@/lib/hooks";
@@ -131,6 +132,7 @@ export default function CityPage() {
               <Link href={`/compare?a=${city.slug}`} className="hud glass rounded-sm px-4 py-2.5 !text-ice transition hover:bg-pulse/20">
                 Compare ⇄
               </Link>
+              <SaveButton slug={city.slug} city={city.city} />
               <a href="#budget" className="hud rounded-sm px-4 py-2.5 transition hover:!text-ice">
                 Build my budget ↓
               </a>

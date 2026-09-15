@@ -6,8 +6,10 @@ import clsx from "clsx";
 import { Tunnel } from "@/gl/Tunnel";
 import { Panel, Skeleton } from "@/components/Panel";
 import { Constellation } from "@/components/atlas/Constellation";
+import { SaveButton } from "@/components/SaveButton";
 import { TIER, pad } from "@/lib/format";
 import { useCities, useMoney } from "@/lib/hooks";
+import { usePrefs } from "@/lib/prefs";
 import type { Tier } from "@/lib/types";
 
 const SORTS = {
@@ -26,6 +28,8 @@ export default function AtlasPage() {
   const [tiers, setTiers] = useState<Set<Tier>>(new Set(["Low", "Medium", "High"]));
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("index-desc");
+  const [savedOnly, setSavedOnly] = useState(false);
+  const { shortlist } = usePrefs();
 
   // The star map needs width; phones start on the list
   useEffect(() => {
@@ -35,7 +39,9 @@ export default function AtlasPage() {
   const filtered = useMemo(() => {
     if (!cities) return [];
     const n = q.trim().toLowerCase();
-    const list = cities.filter((c) => tiers.has(c.tier) && (!n || c.name.toLowerCase().includes(n)));
+    const list = cities.filter(
+      (c) => tiers.has(c.tier) && (!n || c.name.toLowerCase().includes(n)) && (!savedOnly || shortlist.includes(c.slug)),
+    );
     const by: Record<Sort, (a: (typeof list)[0], b: (typeof list)[0]) => number> = {
       "index-desc": (a, b) => b.score - a.score,
       "index-asc": (a, b) => a.score - b.score,
@@ -44,7 +50,7 @@ export default function AtlasPage() {
       name: (a, b) => a.city.localeCompare(b.city),
     };
     return [...list].sort(by[sort]);
-  }, [cities, tiers, q, sort]);
+  }, [cities, tiers, q, sort, savedOnly, shortlist]);
 
   const highlight = useMemo(() => new Set(filtered.map((c) => c.slug)), [filtered]);
 
@@ -101,6 +107,13 @@ export default function AtlasPage() {
               </button>
             ))}
           </div>
+          <button
+            onClick={() => setSavedOnly((v) => !v)}
+            aria-pressed={savedOnly}
+            className={clsx("hud h-10 rounded-sm border px-3 transition", savedOnly ? "border-mid !text-mid" : "border-edge hover:!text-ice")}
+          >
+            ★ Saved {shortlist.length > 0 && `(${shortlist.length})`}
+          </button>
           {view === "index" && (
             <select
               value={sort}
@@ -131,7 +144,11 @@ export default function AtlasPage() {
           {cities && view === "index" && (
             <Panel label="Meridian Index" aside={SORTS[sort]}>
               {filtered.length === 0 ? (
-                <p className="py-10 text-center text-haze">No cities match these filters.</p>
+                <p className="py-10 text-center text-haze">
+                  {savedOnly && shortlist.length === 0
+                    ? "Your shortlist is empty. Tap ☆ Save on any city page to add it here."
+                    : "No cities match these filters."}
+                </p>
               ) : (
                 <ol>
                   <li className="hud hidden grid-cols-[3rem_1fr_10rem_6rem_6rem] gap-4 border-b border-edge pb-3 !text-[10px] md:grid">
@@ -148,8 +165,11 @@ export default function AtlasPage() {
                         className="group grid grid-cols-[2.5rem_1fr_auto] items-center gap-4 border-b border-edge/60 py-3 transition hover:bg-pulse/5 md:grid-cols-[3rem_1fr_10rem_6rem_6rem]"
                       >
                         <span className="font-mono text-xs text-dim">{pad(i + 1, 3)}</span>
-                        <span className="truncate transition group-hover:translate-x-1 group-hover:text-glow">
-                          {c.city} <span className="text-dim">· {c.country}</span>
+                        <span className="flex min-w-0 items-center gap-1">
+                          <SaveButton slug={c.slug} city={c.city} compact />
+                          <span className="truncate transition group-hover:translate-x-1 group-hover:text-glow">
+                            {c.city} <span className="text-dim">· {c.country}</span>
+                          </span>
                         </span>
                         <span className="flex items-center gap-3">
                           <span className="hidden h-px flex-1 bg-edge md:block">

@@ -7,10 +7,12 @@ import type { HouseholdInputs } from "./types";
 export interface Prefs {
   currency: string;
   household: HouseholdInputs;
+  /** Saved city slugs, most recent first. */
+  shortlist: string[];
 }
 
 export const DEFAULT_HOUSEHOLD: HouseholdInputs = { adults: 1, kids: 0, cars: 0, housing: "rent", area: "centre" };
-const DEFAULTS: Prefs = { currency: "USD", household: DEFAULT_HOUSEHOLD };
+const DEFAULTS: Prefs = { currency: "USD", household: DEFAULT_HOUSEHOLD, shortlist: [] };
 const KEY = "meridian-prefs";
 
 let prefs: Prefs = DEFAULTS;
@@ -52,4 +54,11 @@ export function usePrefs(): Prefs {
     getPrefs,
     () => DEFAULTS,
   );
+}
+
+export const MAX_SHORTLIST = 12;
+
+export function toggleShortlist(slug: string) {
+  const list = getPrefs().shortlist;
+  setPrefs({ shortlist: list.includes(slug) ? list.filter((s) => s !== slug) : [slug, ...list].slice(0, MAX_SHORTLIST) });
 }

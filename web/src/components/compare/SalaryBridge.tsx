@@ -109,6 +109,12 @@ export function SalaryBridge({ a, b }: { a: CitySnapshot; b: CitySnapshot }) {
             )}
 
             <ul className="mt-6 space-y-2.5">
+              <li className="hud grid grid-cols-[6.5rem_1fr_1fr_5rem] gap-3 border-b border-edge pb-2 !text-[10px]">
+                <span />
+                <span className="text-right">{a.city}</span>
+                <span className="text-right">{b.city}</span>
+                <span className="text-right">Change</span>
+              </li>
               {lines.map(([k, p]) => {
                 const d = p.destination - p.origin;
                 return (

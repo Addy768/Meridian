@@ -11,7 +11,7 @@ import { Panel, Skeleton } from "@/components/Panel";
 import { SalaryBridge } from "@/components/compare/SalaryBridge";
 import { data } from "@/lib/data";
 import { CATEGORY_LABEL, TIER, sentimentTone } from "@/lib/format";
-import { useAsync, useMoney } from "@/lib/hooks";
+import { useAsync, useCities, useMoney } from "@/lib/hooks";
 import { usePrefs } from "@/lib/prefs";
 import { CATEGORIES, type CitySnapshot, type Household, type HouseholdInputs } from "@/lib/types";
 
@@ -103,6 +103,7 @@ function CompareView() {
         {left.picker}
         {right.picker}
       </div>
+      <SavedPicks onPick={(slug) => set(a ? "b" : "a", slug)} exclude={[a, b]} />
 
       <section className="mt-14 grid items-center gap-10 md:grid-cols-[1fr_auto_1fr]">
         {A ? <Head city={A} /> : left.loading && a ? <Skeleton className="mx-auto size-52 rounded-full" /> : <Empty />}
@@ -213,6 +214,23 @@ function CompareView() {
         </>
       )}
     </main>
+  );
+}
+
+function SavedPicks({ onPick, exclude }: { onPick: (slug: string) => void; exclude: (string | null)[] }) {
+  const { shortlist } = usePrefs();
+  const { cities } = useCities();
+  const saved = (cities ?? []).filter((c) => shortlist.includes(c.slug) && !exclude.includes(c.slug));
+  if (!saved.length) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      <span className="hud !text-mid">★ Saved</span>
+      {saved.map((c) => (
+        <button key={c.slug} onClick={() => onPick(c.slug)} className="hud rounded-sm border border-edge px-2.5 py-1 transition hover:!text-ice">
+          {c.city}
+        </button>
+      ))}
+    </div>
   );
 }
 
