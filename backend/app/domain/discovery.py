@@ -5,6 +5,7 @@ import numpy as np
 from ..ml.features import FEATURES
 from . import household as hh
 from .engine import Engine
+from .numbers import half_up
 
 
 def filter_cities(
@@ -49,7 +50,7 @@ def similar(engine: Engine, i: int, k: int = 5, cheaper: bool = False) -> list[d
         if cheaper and engine.base_scores[j] >= engine.base_scores[i]:
             continue
         # similarity in [0, 1]: 1 = identical profile; sqrt(n_features) is the max possible distance
-        out.append({**engine.summary(int(j)), "similarity": round(float(1 - dist[j] / np.sqrt(len(FEATURES))), 3)})
+        out.append({**engine.summary(int(j)), "similarity": half_up(float(1 - dist[j] / np.sqrt(len(FEATURES))), 3)})
         if len(out) == k:
             break
     return out
@@ -71,11 +72,11 @@ def budget_fit(
         if budget is not None:
             if est["total"] > budget:
                 continue
-            row["headroom"] = round(budget - est["total"])
+            row["headroom"] = half_up(budget - est["total"])
         elif income is not None:
             if est["total"] > income * 0.7:
                 continue
-            row["savings_rate"] = round(1 - est["total"] / income, 3)
+            row["savings_rate"] = half_up(1 - est["total"] / income, 3)
         results.append(row)
 
     if budget is not None:

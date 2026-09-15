@@ -1,6 +1,7 @@
 """What salary keeps the same life when moving between two cities."""
 
 from . import household as hh
+from .numbers import half_up
 
 
 def salary_equivalent(origin: dict, destination: dict, inputs: hh.HouseholdInputs, salary: float) -> dict:
@@ -23,12 +24,12 @@ def salary_equivalent(origin: dict, destination: dict, inputs: hh.HouseholdInput
     return {
         "origin": {"name": origin["name"], "slug": origin["slug"], "household_total": cost_a},
         "destination": {"name": destination["name"], "slug": destination["slug"], "household_total": cost_b},
-        "salary": round(salary),
-        "leftover": round(salary - cost_a),
-        "same_lifestyle": round(same_lifestyle),
-        "same_savings_rate": round(same_rate) if same_rate is not None else None,
-        "cost_ratio": round(cost_b / cost_a, 3) if cost_a else None,
+        "salary": half_up(salary),
+        "leftover": half_up(salary - cost_a),
+        "same_lifestyle": half_up(same_lifestyle),
+        "same_savings_rate": half_up(same_rate) if same_rate is not None else None,
+        "cost_ratio": half_up(cost_b / cost_a, 3) if cost_a else None,
         "destination_local_income": local_income,
-        "vs_local_income": round(same_lifestyle / local_income, 2) if local_income else None,
+        "vs_local_income": half_up(same_lifestyle / local_income, 2) if local_income else None,
         "lines": {k: {"origin": a["lines"][k], "destination": b["lines"][k]} for k in a["lines"]},
     }

@@ -19,6 +19,8 @@ import math
 from dataclasses import asdict, dataclass
 from typing import Literal
 
+from .numbers import half_up
+
 SQM_BASE = 45
 SQM_PER_EXTRA_BEDROOM = 20
 UPKEEP_RATE = 0.01
@@ -120,13 +122,13 @@ def estimate(profile: dict, h: HouseholdInputs) -> dict:
 
     result = {
         "inputs": {**asdict(h), "young_kids": h.under_six, "earners": h.wage_earners},
-        "lines": {k: round(v) for k, v in lines.items()},
-        "total": round(total),
-        "range": [round(total * 0.88), round(total * 1.18)],
-        "local_income": round(income),
-        "income_share": round(total / income, 2) if income else None,
+        "lines": {k: half_up(v) for k, v in lines.items()},
+        "total": half_up(total),
+        "range": [half_up(total * 0.88), half_up(total * 1.18)],
+        "local_income": half_up(income),
+        "income_share": half_up(total / income, 2) if income else None,
         "bedrooms": h.bedrooms,
     }
     if h.housing == "buy":
-        result["purchase"] = {"price": round(home["_value"]), "down_payment": round(home["_down_payment"])}
+        result["purchase"] = {"price": half_up(home["_value"]), "down_payment": half_up(home["_down_payment"])}
     return result

@@ -2,6 +2,7 @@ import pytest
 
 from app.domain import household as hh
 from app.domain.engine import get_engine
+from app.domain.numbers import half_up
 
 
 @pytest.fixture(scope="module")
@@ -25,7 +26,7 @@ def test_bedrooms_and_rent_interpolation(berlin):
     solo = hh.estimate(berlin, hh.HouseholdInputs())
     two_kids = hh.estimate(berlin, hh.HouseholdInputs(adults=2, kids=2))
     assert solo["bedrooms"] == 1 and two_kids["bedrooms"] == 2
-    assert solo["lines"]["housing"] == round(p["apt1_centre"])
+    assert solo["lines"]["housing"] == half_up(p["apt1_centre"])
     assert p["apt1_centre"] < two_kids["lines"]["housing"] < p["apt3_centre"]
 
 
@@ -33,7 +34,7 @@ def test_childcare_only_for_under_six(berlin):
     school_age = hh.estimate(berlin, hh.HouseholdInputs(adults=2, kids=2, young_kids=0))
     toddlers = hh.estimate(berlin, hh.HouseholdInputs(adults=2, kids=2, young_kids=2))
     assert school_age["lines"]["childcare"] == 0
-    assert toddlers["lines"]["childcare"] == round(2 * berlin["prices"]["pre_school"])
+    assert toddlers["lines"]["childcare"] == half_up(2 * berlin["prices"]["pre_school"])
 
 
 def test_car_replaces_a_transit_pass(berlin):
@@ -72,3 +73,8 @@ def test_household_endpoint_accepts_new_parameters(client):
     assert r.status_code == 200
     assert body["inputs"]["mortgage_years"] == 30 and body["purchase"]["price"] > 0
     assert client.get("/api/city/berlin/household", params={"down_payment": 0.01}).status_code == 422
+
+
+def test_half_up_matches_javascript_rounding():
+    assert half_up(122.5) == 123 and half_up(896.5) == 897
+    assert half_up(0.125, 2) == 0.13
