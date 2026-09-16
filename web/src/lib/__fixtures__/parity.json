@@ -1,0 +1,1089 @@
+[
+ {
+  "kind": "household",
+  "city": "toronto-canada",
+  "inputs": {
+   "adults": 1
+  },
+  "expected": {
+   "inputs": {
+    "adults": 1,
+    "kids": 0,
+    "cars": 0,
+    "housing": "rent",
+    "area": "centre",
+    "young_kids": 0,
+    "earners": 1,
+    "down_payment": 0.2,
+    "mortgage_years": 25
+   },
+   "lines": {
+    "housing": 1475,
+    "groceries": 139,
+    "dining": 162,
+    "transport": 122,
+    "utilities": 166,
+    "lifestyle": 88,
+    "childcare": 0
+   },
+   "total": 2152,
+   "range": [
+    1894,
+    2539
+   ],
+   "local_income": 2353,
+   "income_share": 0.91,
+   "bedrooms": 1
+  }
+ },
+ {
+  "kind": "household",
+  "city": "toronto-canada",
+  "inputs": {
+   "adults": 2,
+   "kids": 2,
+   "cars": 1
+  },
+  "expected": {
+   "inputs": {
+    "adults": 2,
+    "kids": 2,
+    "cars": 1,
+    "housing": "rent",
+    "area": "centre",
+    "young_kids": 1,
+    "earners": 2,
+    "down_payment": 0.2,
+    "mortgage_years": 25
+   },
+   "lines": {
+    "housing": 1938,
+    "groceries": 292,
+    "dining": 454,
+    "transport": 440,
+    "utilities": 208,
+    "lifestyle": 264,
+    "childcare": 1023
+   },
+   "total": 4618,
+   "range": [
+    4064,
+    5449
+   ],
+   "local_income": 4706,
+   "income_share": 0.98,
+   "bedrooms": 2
+  }
+ },
+ {
+  "kind": "household",
+  "city": "toronto-canada",
+  "inputs": {
+   "adults": 2,
+   "kids": 1,
+   "housing": "buy",
+   "area": "outside"
+  },
+  "expected": {
+   "inputs": {
+    "adults": 2,
+    "kids": 1,
+    "cars": 0,
+    "housing": "buy",
+    "area": "outside",
+    "young_kids": 1,
+    "earners": 2,
+    "down_payment": 0.2,
+    "mortgage_years": 25
+   },
+   "lines": {
+    "housing": 1775,
+    "groceries": 250,
+    "dining": 389,
+    "transport": 244,
+    "utilities": 208,
+    "lifestyle": 220,
+    "childcare": 1023
+   },
+   "total": 4109,
+   "range": [
+    3616,
+    4848
+   ],
+   "local_income": 4706,
+   "income_share": 0.87,
+   "bedrooms": 2,
+   "purchase": {
+    "price": 372506,
+    "down_payment": 74501
+   }
+  }
+ },
+ {
+  "kind": "household",
+  "city": "toronto-canada",
+  "inputs": {
+   "adults": 2,
+   "kids": 3,
+   "young_kids": 1,
+   "earners": 1,
+   "housing": "buy",
+   "down_payment": 0.35,
+   "mortgage_years": 30
+  },
+  "expected": {
+   "inputs": {
+    "adults": 2,
+    "kids": 3,
+    "cars": 0,
+    "housing": "buy",
+    "area": "centre",
+    "young_kids": 1,
+    "earners": 1,
+    "down_payment": 0.35,
+    "mortgage_years": 30
+   },
+   "lines": {
+    "housing": 2317,
+    "groceries": 334,
+    "dining": 518,
+    "transport": 244,
+    "utilities": 249,
+    "lifestyle": 308,
+    "childcare": 1023
+   },
+   "total": 4993,
+   "range": [
+    4394,
+    5892
+   ],
+   "local_income": 2353,
+   "income_share": 2.12,
+   "bedrooms": 3,
+   "purchase": {
+    "price": 627746,
+    "down_payment": 219711
+   }
+  }
+ },
+ {
+  "kind": "household",
+  "city": "berlin-germany",
+  "inputs": {
+   "adults": 1
+  },
+  "expected": {
+   "inputs": {
+    "adults": 1,
+    "kids": 0,
+    "cars": 0,
+    "housing": "rent",
+    "area": "centre",
+    "young_kids": 0,
+    "earners": 1,
+    "down_payment": 0.2,
+    "mortgage_years": 25
+   },
+   "lines": {
+    "housing": 897,
+    "groceries": 90,
+    "dining": 113,
+    "transport": 109,
+    "utilities": 271,
+    "lifestyle": 87,
+    "childcare": 0
+   },
+   "total": 1567,
+   "range": [
+    1379,
+    1848
+   ],
+   "local_income": 2289,
+   "income_share": 0.68,
+   "bedrooms": 1
+  }
+ },
+ {
+  "kind": "household",
+  "city": "berlin-germany",
+  "inputs": {
+   "adults": 2,
+   "kids": 2,
+   "cars": 1
+  },
+  "expected": {
+   "inputs": {
+    "adults": 2,
+    "kids": 2,
+    "cars": 1,
+    "housing": "rent",
+    "area": "centre",
+    "young_kids": 1,
+    "earners": 2,
+    "down_payment": 0.2,
+    "mortgage_years": 25
+   },
+   "lines": {
+    "housing": 1289,
+    "groceries": 189,
+    "dining": 316,
+    "transport": 509,
+    "utilities": 339,
+    "lifestyle": 261,
+    "childcare": 178
+   },
+   "total": 3081,
+   "range": [
+    2711,
+    3636
+   ],
+   "local_income": 4578,
+   "income_share": 0.67,
+   "bedrooms": 2
+  }
+ },
+ {
+  "kind": "household",
+  "city": "berlin-germany",
+  "inputs": {
+   "adults": 2,
+   "kids": 1,
+   "housing": "buy",
+   "area": "outside"
+  },
+  "expected": {
+   "inputs": {
+    "adults": 2,
+    "kids": 1,
+    "cars": 0,
+    "housing": "buy",
+    "area": "outside",
+    "young_kids": 1,
+    "earners": 2,
+    "down_payment": 0.2,
+    "mortgage_years": 25
+   },
+   "lines": {
+    "housing": 1030,
+    "groceries": 162,
+    "dining": 271,
+    "transport": 218,
+    "utilities": 339,
+    "lifestyle": 218,
+    "childcare": 178
+   },
+   "total": 2415,
+   "range": [
+    2126,
+    2850
+   ],
+   "local_income": 4578,
+   "income_share": 0.53,
+   "bedrooms": 2,
+   "purchase": {
+    "price": 247241,
+    "down_payment": 49448
+   }
+  }
+ },
+ {
+  "kind": "household",
+  "city": "berlin-germany",
+  "inputs": {
+   "adults": 2,
+   "kids": 3,
+   "young_kids": 1,
+   "earners": 1,
+   "housing": "buy",
+   "down_payment": 0.35,
+   "mortgage_years": 30
+  },
+  "expected": {
+   "inputs": {
+    "adults": 2,
+    "kids": 3,
+    "cars": 0,
+    "housing": "buy",
+    "area": "centre",
+    "young_kids": 1,
+    "earners": 1,
+    "down_payment": 0.35,
+    "mortgage_years": 30
+   },
+   "lines": {
+    "housing": 1640,
+    "groceries": 216,
+    "dining": 362,
+    "transport": 218,
+    "utilities": 407,
+    "lifestyle": 305,
+    "childcare": 178
+   },
+   "total": 3324,
+   "range": [
+    2925,
+    3922
+   ],
+   "local_income": 2289,
+   "income_share": 1.45,
+   "bedrooms": 3,
+   "purchase": {
+    "price": 514415,
+    "down_payment": 180045
+   }
+  }
+ },
+ {
+  "kind": "household",
+  "city": "delhi-india",
+  "inputs": {
+   "adults": 1
+  },
+  "expected": {
+   "inputs": {
+    "adults": 1,
+    "kids": 0,
+    "cars": 0,
+    "housing": "rent",
+    "area": "centre",
+    "young_kids": 0,
+    "earners": 1,
+    "down_payment": 0.2,
+    "mortgage_years": 25
+   },
+   "lines": {
+    "housing": 200,
+    "groceries": 43,
+    "dining": 51,
+    "transport": 16,
+    "utilities": 62,
+    "lifestyle": 49,
+    "childcare": 0
+   },
+   "total": 421,
+   "range": [
+    371,
+    497
+   ],
+   "local_income": 474,
+   "income_share": 0.89,
+   "bedrooms": 1
+  }
+ },
+ {
+  "kind": "household",
+  "city": "delhi-india",
+  "inputs": {
+   "adults": 2,
+   "kids": 2,
+   "cars": 1
+  },
+  "expected": {
+   "inputs": {
+    "adults": 2,
+    "kids": 2,
+    "cars": 1,
+    "housing": "rent",
+    "area": "centre",
+    "young_kids": 1,
+    "earners": 2,
+    "down_payment": 0.2,
+    "mortgage_years": 25
+   },
+   "lines": {
+    "housing": 346,
+    "groceries": 90,
+    "dining": 143,
+    "transport": 379,
+    "utilities": 78,
+    "lifestyle": 147,
+    "childcare": 69
+   },
+   "total": 1251,
+   "range": [
+    1101,
+    1476
+   ],
+   "local_income": 948,
+   "income_share": 1.32,
+   "bedrooms": 2
+  }
+ },
+ {
+  "kind": "household",
+  "city": "delhi-india",
+  "inputs": {
+   "adults": 2,
+   "kids": 1,
+   "housing": "buy",
+   "area": "outside"
+  },
+  "expected": {
+   "inputs": {
+    "adults": 2,
+    "kids": 1,
+    "cars": 0,
+    "housing": "buy",
+    "area": "outside",
+    "young_kids": 1,
+    "earners": 2,
+    "down_payment": 0.2,
+    "mortgage_years": 25
+   },
+   "lines": {
+    "housing": 428,
+    "groceries": 77,
+    "dining": 122,
+    "transport": 32,
+    "utilities": 78,
+    "lifestyle": 123,
+    "childcare": 69
+   },
+   "total": 928,
+   "range": [
+    817,
+    1095
+   ],
+   "local_income": 948,
+   "income_share": 0.98,
+   "bedrooms": 2,
+   "purchase": {
+    "price": 55734,
+    "down_payment": 11147
+   }
+  }
+ },
+ {
+  "kind": "household",
+  "city": "delhi-india",
+  "inputs": {
+   "adults": 2,
+   "kids": 3,
+   "young_kids": 1,
+   "earners": 1,
+   "housing": "buy",
+   "down_payment": 0.35,
+   "mortgage_years": 30
+  },
+  "expected": {
+   "inputs": {
+    "adults": 2,
+    "kids": 3,
+    "cars": 0,
+    "housing": "buy",
+    "area": "centre",
+    "young_kids": 1,
+    "earners": 1,
+    "down_payment": 0.35,
+    "mortgage_years": 30
+   },
+   "lines": {
+    "housing": 936,
+    "groceries": 103,
+    "dining": 163,
+    "transport": 32,
+    "utilities": 93,
+    "lifestyle": 172,
+    "childcare": 69
+   },
+   "total": 1567,
+   "range": [
+    1379,
+    1849
+   ],
+   "local_income": 474,
+   "income_share": 3.31,
+   "bedrooms": 3,
+   "purchase": {
+    "price": 151598,
+    "down_payment": 53059
+   }
+  }
+ },
+ {
+  "kind": "household",
+  "city": "lisbon-portugal",
+  "inputs": {
+   "adults": 1
+  },
+  "expected": {
+   "inputs": {
+    "adults": 1,
+    "kids": 0,
+    "cars": 0,
+    "housing": "rent",
+    "area": "centre",
+    "young_kids": 0,
+    "earners": 1,
+    "down_payment": 0.2,
+    "mortgage_years": 25
+   },
+   "lines": {
+    "housing": 886,
+    "groceries": 72,
+    "dining": 98,
+    "transport": 52,
+    "utilities": 153,
+    "lifestyle": 88,
+    "childcare": 0
+   },
+   "total": 1349,
+   "range": [
+    1187,
+    1592
+   ],
+   "local_income": 914,
+   "income_share": 1.48,
+   "bedrooms": 1
+  }
+ },
+ {
+  "kind": "household",
+  "city": "lisbon-portugal",
+  "inputs": {
+   "adults": 2,
+   "kids": 2,
+   "cars": 1
+  },
+  "expected": {
+   "inputs": {
+    "adults": 2,
+    "kids": 2,
+    "cars": 1,
+    "housing": "rent",
+    "area": "centre",
+    "young_kids": 1,
+    "earners": 2,
+    "down_payment": 0.2,
+    "mortgage_years": 25
+   },
+   "lines": {
+    "housing": 1292,
+    "groceries": 151,
+    "dining": 274,
+    "transport": 508,
+    "utilities": 191,
+    "lifestyle": 264,
+    "childcare": 421
+   },
+   "total": 3103,
+   "range": [
+    2730,
+    3661
+   ],
+   "local_income": 1828,
+   "income_share": 1.7,
+   "bedrooms": 2
+  }
+ },
+ {
+  "kind": "household",
+  "city": "lisbon-portugal",
+  "inputs": {
+   "adults": 2,
+   "kids": 1,
+   "housing": "buy",
+   "area": "outside"
+  },
+  "expected": {
+   "inputs": {
+    "adults": 2,
+    "kids": 1,
+    "cars": 0,
+    "housing": "buy",
+    "area": "outside",
+    "young_kids": 1,
+    "earners": 2,
+    "down_payment": 0.2,
+    "mortgage_years": 25
+   },
+   "lines": {
+    "housing": 670,
+    "groceries": 130,
+    "dining": 235,
+    "transport": 104,
+    "utilities": 191,
+    "lifestyle": 220,
+    "childcare": 421
+   },
+   "total": 1971,
+   "range": [
+    1735,
+    2326
+   ],
+   "local_income": 1828,
+   "income_share": 1.08,
+   "bedrooms": 2,
+   "purchase": {
+    "price": 156928,
+    "down_payment": 31386
+   }
+  }
+ },
+ {
+  "kind": "household",
+  "city": "lisbon-portugal",
+  "inputs": {
+   "adults": 2,
+   "kids": 3,
+   "young_kids": 1,
+   "earners": 1,
+   "housing": "buy",
+   "down_payment": 0.35,
+   "mortgage_years": 30
+  },
+  "expected": {
+   "inputs": {
+    "adults": 2,
+    "kids": 3,
+    "cars": 0,
+    "housing": "buy",
+    "area": "centre",
+    "young_kids": 1,
+    "earners": 1,
+    "down_payment": 0.35,
+    "mortgage_years": 30
+   },
+   "lines": {
+    "housing": 1195,
+    "groceries": 173,
+    "dining": 314,
+    "transport": 104,
+    "utilities": 230,
+    "lifestyle": 308,
+    "childcare": 421
+   },
+   "total": 2745,
+   "range": [
+    2415,
+    3239
+   ],
+   "local_income": 914,
+   "income_share": 3.0,
+   "bedrooms": 3,
+   "purchase": {
+    "price": 365375,
+    "down_payment": 127881
+   }
+  }
+ },
+ {
+  "kind": "similar",
+  "city": "toronto-canada",
+  "cheaper": false,
+  "expected": [
+   "vancouver-canada",
+   "auckland-new-zealand",
+   "amsterdam-netherlands",
+   "sydney-australia",
+   "paris-france"
+  ]
+ },
+ {
+  "kind": "similar",
+  "city": "toronto-canada",
+  "cheaper": true,
+  "expected": [
+   "vancouver-canada",
+   "auckland-new-zealand",
+   "sydney-australia",
+   "paris-france",
+   "victoria-canada"
+  ]
+ },
+ {
+  "kind": "similar",
+  "city": "berlin-germany",
+  "cheaper": false,
+  "expected": [
+   "frankfurt-germany",
+   "hamburg-germany",
+   "munich-germany",
+   "vienna-austria",
+   "melbourne-australia"
+  ]
+ },
+ {
+  "kind": "similar",
+  "city": "berlin-germany",
+  "cheaper": true,
+  "expected": [
+   "hamburg-germany",
+   "vienna-austria",
+   "perth-australia",
+   "brussels-belgium",
+   "valencia-spain"
+  ]
+ },
+ {
+  "kind": "similar",
+  "city": "delhi-india",
+  "cheaper": false,
+  "expected": [
+   "chandigarh-india",
+   "pune-india",
+   "izmir-turkey",
+   "noida-india",
+   "chennai-india"
+  ]
+ },
+ {
+  "kind": "similar",
+  "city": "delhi-india",
+  "cheaper": true,
+  "expected": [
+   "chandigarh-india",
+   "pune-india",
+   "noida-india",
+   "chennai-india",
+   "bangalore-india"
+  ]
+ },
+ {
+  "kind": "similar",
+  "city": "lisbon-portugal",
+  "cheaper": false,
+  "expected": [
+   "moscow-russia",
+   "porto-portugal",
+   "prague-czech-republic",
+   "montevideo-uruguay",
+   "saint-petersburg-russia"
+  ]
+ },
+ {
+  "kind": "similar",
+  "city": "lisbon-portugal",
+  "cheaper": true,
+  "expected": [
+   "moscow-russia",
+   "porto-portugal",
+   "prague-czech-republic",
+   "montevideo-uruguay",
+   "saint-petersburg-russia"
+  ]
+ },
+ {
+  "kind": "discover",
+  "inputs": {
+   "adults": 1
+  },
+  "budget": 2500,
+  "expected": [
+   "kolkata-india",
+   "hyderabad-india",
+   "chennai-india",
+   "alexandria-egypt",
+   "kathmandu-nepal",
+   "chandigarh-india",
+   "tunis-tunisia",
+   "noida-india",
+   "ahmedabad-india",
+   "pune-india"
+  ]
+ },
+ {
+  "kind": "discover",
+  "inputs": {
+   "adults": 1
+  },
+  "income": 3000,
+  "expected": [
+   "kolkata-india",
+   "hyderabad-india",
+   "chennai-india",
+   "alexandria-egypt",
+   "kathmandu-nepal",
+   "chandigarh-india",
+   "tunis-tunisia",
+   "noida-india",
+   "ahmedabad-india",
+   "pune-india"
+  ]
+ },
+ {
+  "kind": "discover",
+  "inputs": {
+   "adults": 2,
+   "kids": 2,
+   "cars": 1
+  },
+  "budget": 2500,
+  "expected": [
+   "kolkata-india",
+   "hyderabad-india",
+   "chennai-india",
+   "ahmedabad-india",
+   "alexandria-egypt",
+   "tunis-tunisia",
+   "chandigarh-india",
+   "pune-india",
+   "noida-india",
+   "tashkent-uzbekistan"
+  ]
+ },
+ {
+  "kind": "discover",
+  "inputs": {
+   "adults": 2,
+   "kids": 2,
+   "cars": 1
+  },
+  "income": 3000,
+  "expected": [
+   "kolkata-india",
+   "hyderabad-india",
+   "chennai-india",
+   "ahmedabad-india",
+   "alexandria-egypt",
+   "tunis-tunisia",
+   "chandigarh-india",
+   "pune-india",
+   "noida-india",
+   "tashkent-uzbekistan"
+  ]
+ },
+ {
+  "kind": "equivalent",
+  "from": "toronto-canada",
+  "to": "lisbon-portugal",
+  "inputs": {
+   "adults": 1
+  },
+  "salary": 5000,
+  "expected": {
+   "origin": {
+    "name": "Toronto, Canada",
+    "slug": "toronto-canada",
+    "household_total": 2152
+   },
+   "destination": {
+    "name": "Lisbon, Portugal",
+    "slug": "lisbon-portugal",
+    "household_total": 1349
+   },
+   "salary": 5000,
+   "leftover": 2848,
+   "same_lifestyle": 4197,
+   "same_savings_rate": 3134,
+   "cost_ratio": 0.627,
+   "destination_local_income": 914,
+   "vs_local_income": 4.59,
+   "lines": {
+    "housing": {
+     "origin": 1475,
+     "destination": 886
+    },
+    "groceries": {
+     "origin": 139,
+     "destination": 72
+    },
+    "dining": {
+     "origin": 162,
+     "destination": 98
+    },
+    "transport": {
+     "origin": 122,
+     "destination": 52
+    },
+    "utilities": {
+     "origin": 166,
+     "destination": 153
+    },
+    "lifestyle": {
+     "origin": 88,
+     "destination": 88
+    },
+    "childcare": {
+     "origin": 0,
+     "destination": 0
+    }
+   }
+  }
+ },
+ {
+  "kind": "equivalent",
+  "from": "toronto-canada",
+  "to": "lisbon-portugal",
+  "inputs": {
+   "adults": 2,
+   "kids": 2,
+   "cars": 1
+  },
+  "salary": 5000,
+  "expected": {
+   "origin": {
+    "name": "Toronto, Canada",
+    "slug": "toronto-canada",
+    "household_total": 4618
+   },
+   "destination": {
+    "name": "Lisbon, Portugal",
+    "slug": "lisbon-portugal",
+    "household_total": 3103
+   },
+   "salary": 5000,
+   "leftover": 382,
+   "same_lifestyle": 3485,
+   "same_savings_rate": 3360,
+   "cost_ratio": 0.672,
+   "destination_local_income": 1828,
+   "vs_local_income": 1.91,
+   "lines": {
+    "housing": {
+     "origin": 1938,
+     "destination": 1292
+    },
+    "groceries": {
+     "origin": 292,
+     "destination": 151
+    },
+    "dining": {
+     "origin": 454,
+     "destination": 274
+    },
+    "transport": {
+     "origin": 440,
+     "destination": 508
+    },
+    "utilities": {
+     "origin": 208,
+     "destination": 191
+    },
+    "lifestyle": {
+     "origin": 264,
+     "destination": 264
+    },
+    "childcare": {
+     "origin": 1023,
+     "destination": 421
+    }
+   }
+  }
+ },
+ {
+  "kind": "equivalent",
+  "from": "toronto-canada",
+  "to": "lisbon-portugal",
+  "inputs": {
+   "adults": 2,
+   "kids": 1,
+   "housing": "buy",
+   "area": "outside"
+  },
+  "salary": 5000,
+  "expected": {
+   "origin": {
+    "name": "Toronto, Canada",
+    "slug": "toronto-canada",
+    "household_total": 4109
+   },
+   "destination": {
+    "name": "Lisbon, Portugal",
+    "slug": "lisbon-portugal",
+    "household_total": 1971
+   },
+   "salary": 5000,
+   "leftover": 891,
+   "same_lifestyle": 2862,
+   "same_savings_rate": 2398,
+   "cost_ratio": 0.48,
+   "destination_local_income": 1828,
+   "vs_local_income": 1.57,
+   "lines": {
+    "housing": {
+     "origin": 1775,
+     "destination": 670
+    },
+    "groceries": {
+     "origin": 250,
+     "destination": 130
+    },
+    "dining": {
+     "origin": 389,
+     "destination": 235
+    },
+    "transport": {
+     "origin": 244,
+     "destination": 104
+    },
+    "utilities": {
+     "origin": 208,
+     "destination": 191
+    },
+    "lifestyle": {
+     "origin": 220,
+     "destination": 220
+    },
+    "childcare": {
+     "origin": 1023,
+     "destination": 421
+    }
+   }
+  }
+ },
+ {
+  "kind": "equivalent",
+  "from": "toronto-canada",
+  "to": "lisbon-portugal",
+  "inputs": {
+   "adults": 2,
+   "kids": 3,
+   "young_kids": 1,
+   "earners": 1,
+   "housing": "buy",
+   "down_payment": 0.35,
+   "mortgage_years": 30
+  },
+  "salary": 5000,
+  "expected": {
+   "origin": {
+    "name": "Toronto, Canada",
+    "slug": "toronto-canada",
+    "household_total": 4993
+   },
+   "destination": {
+    "name": "Lisbon, Portugal",
+    "slug": "lisbon-portugal",
+    "household_total": 2745
+   },
+   "salary": 5000,
+   "leftover": 7,
+   "same_lifestyle": 2752,
+   "same_savings_rate": 2749,
+   "cost_ratio": 0.55,
+   "destination_local_income": 914,
+   "vs_local_income": 3.01,
+   "lines": {
+    "housing": {
+     "origin": 2317,
+     "destination": 1195
+    },
+    "groceries": {
+     "origin": 334,
+     "destination": 173
+    },
+    "dining": {
+     "origin": 518,
+     "destination": 314
+    },
+    "transport": {
+     "origin": 244,
+     "destination": 104
+    },
+    "utilities": {
+     "origin": 249,
+     "destination": 230
+    },
+    "lifestyle": {
+     "origin": 308,
+     "destination": 308
+    },
+    "childcare": {
+     "origin": 1023,
+     "destination": 421
+    }
+   }
+  }
+ }
+]

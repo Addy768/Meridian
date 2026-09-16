@@ -22,6 +22,8 @@ jobs:
       - run: ruff check app tests && ruff format --check app tests
       - run: python -m app.ml.train > /dev/null
       - run: pytest -q
+      - name: Mock data and parity fixture are up to date
+        run: python -m app.export_mock && git diff --exit-code -- ../web/public/mock ../web/src/lib/__fixtures__
 
   web:
     runs-on: ubuntu-latest
@@ -37,4 +39,5 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
