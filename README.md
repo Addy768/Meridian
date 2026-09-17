@@ -130,3 +130,7 @@ backend/
 ```
 
 Figures are planning estimates from crowd-sourced prices, not quotes.
+
+## Deploy
+
+API on Cloud Run (`deploy/cloudrun.sh`), web on Vercel. Full guide: [docs/DEPLOY.md](docs/DEPLOY.md).
