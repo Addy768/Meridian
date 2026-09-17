@@ -7,8 +7,11 @@ import { CATEGORY_LABEL } from "@/lib/format";
 import { useMoney } from "@/lib/hooks";
 import { DEFAULT_HOUSEHOLD, setPrefs, usePrefs } from "@/lib/prefs";
 import { useAppContext } from "@/lib/store";
-import type { Household } from "@/lib/types";
+import type { Household, HouseholdInputs } from "@/lib/types";
 import { HouseholdControls } from "../HouseholdControls";
+
+const KEYS = ["adults", "kids", "cars", "housing", "area"] as const;
+const sameHousehold = (a: HouseholdInputs, b: HouseholdInputs) => KEYS.every((k) => a[k] === b[k]);
 
 export function HouseholdConsole({ slug }: { slug: string }) {
   const money = useMoney();
@@ -108,7 +111,7 @@ export function HouseholdConsole({ slug }: { slug: string }) {
           </dl>
         )}
         {error && <p className="mt-4 text-sm text-high">{error}</p>}
-        {fromGuide && (
+        {fromGuide && sameHousehold(fromGuide.inputs, inputs) && (
           <p className="hud mt-5 !text-glow">● Set by the guide from your description</p>
         )}
       </div>

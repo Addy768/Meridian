@@ -58,7 +58,6 @@ export default function CityPage() {
   const { data: city, error, errorCode, loading, reload } = useAsync(() => data.city(decodeURIComponent(slug), currency), [slug, currency]);
 
   useEffect(() => {
-    setContext({ household: null });
     if (city) setContext({ city: { name: city.name, slug: city.slug } });
     return () => setContext({ city: null });
   }, [city]);
