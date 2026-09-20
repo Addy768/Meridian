@@ -20,6 +20,7 @@ from ...schemas import (
     Tier,
 )
 from ...services import fx
+from ..caching import live_cache, static_cache
 from ..snapshots import resolve_profile, snapshot
 
 router = APIRouter(tags=["cities"])
@@ -31,12 +32,12 @@ def to_domain(inputs: HouseholdInputs) -> hh.HouseholdInputs:
     return hh.HouseholdInputs(**inputs.model_dump())
 
 
-@router.get("/currencies", response_model=list[str])
+@router.get("/currencies", response_model=list[str], dependencies=[Depends(live_cache)])
 async def currencies():
     return sorted(await fx.rates())
 
 
-@router.get("/cities", response_model=list[CitySummary])
+@router.get("/cities", response_model=list[CitySummary], dependencies=[Depends(static_cache)])
 async def list_cities(
     q: str | None = Query(None, max_length=80, description="Substring of city or country"),
     tier: Tier | None = None,
@@ -54,19 +55,19 @@ async def list_cities(
     return [fx.convert_summary(r, code, rate) for r in rows[offset : offset + limit]]
 
 
-@router.get("/city/{query}", response_model=CitySnapshot)
+@router.get("/city/{query}", response_model=CitySnapshot, dependencies=[Depends(live_cache)])
 async def city(query: str, live: bool = True, currency: str | None = Currency):
     return await snapshot(query, live, currency)
 
 
-@router.get("/city/{query}/household", response_model=Household)
+@router.get("/city/{query}/household", response_model=Household, dependencies=[Depends(static_cache)])
 async def household(query: str, inputs: Annotated[HouseholdInputs, Depends()], currency: str | None = Currency):
     code, rate = await fx.rate_for(currency)
     estimate = hh.estimate(await resolve_profile(query), to_domain(inputs))
     return fx.convert_household(estimate, code, rate)
 
 
-@router.get("/city/{query}/similar", response_model=list[SimilarCity])
+@router.get("/city/{query}/similar", response_model=list[SimilarCity], dependencies=[Depends(static_cache)])
 def similar(query: str, k: int = Query(5, ge=1, le=20), cheaper: bool = False):
     engine = get_engine()
     i = engine.find(query)
@@ -75,7 +76,7 @@ def similar(query: str, k: int = Query(5, ge=1, le=20), cheaper: bool = False):
     return discovery.similar(engine, i, k, cheaper)
 
 
-@router.get("/discover", response_model=list[BudgetMatch])
+@router.get("/discover", response_model=list[BudgetMatch], dependencies=[Depends(static_cache)])
 async def discover(
     inputs: Annotated[HouseholdInputs, Depends()],
     budget: float | None = Query(None, gt=0, description="Monthly budget for this household (USD)"),
@@ -92,7 +93,7 @@ async def discover(
     return [fx.convert_summary(r, code, rate) for r in rows]
 
 
-@router.get("/equivalent", response_model=SalaryEquivalent)
+@router.get("/equivalent", response_model=SalaryEquivalent, dependencies=[Depends(static_cache)])
 async def equivalent(
     inputs: Annotated[HouseholdInputs, Depends()],
     origin: str = Query(..., alias="from", description="City you live in now"),

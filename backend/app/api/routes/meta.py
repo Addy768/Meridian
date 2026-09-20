@@ -1,9 +1,10 @@
 import json
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from ...core.config import BACKEND_ROOT, get_settings
 from ...schemas import Health
+from ..caching import static_cache
 
 router = APIRouter(tags=["meta"])
 
@@ -32,6 +33,6 @@ async def ready():
     return {"ready": True, "cities": len(get_engine().df)}
 
 
-@router.get("/model")
+@router.get("/model", dependencies=[Depends(static_cache)])
 def model_info():
     return json.loads((BACKEND_ROOT / "artifacts" / "metrics.json").read_text())
