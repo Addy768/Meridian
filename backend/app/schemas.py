@@ -18,6 +18,16 @@ class CitySummary(BaseModel):
     salary: int
 
 
+class CountrySummary(BaseModel):
+    country: str
+    cities: int
+    median_score: float
+    median_monthly: int
+    median_salary: int
+    cheapest: str
+    priciest: str
+
+
 class SimilarCity(CitySummary):
     similarity: float
 

@@ -86,3 +86,26 @@ def budget_fit(
     else:
         results.sort(key=lambda r: r["income_share"] if r["income_share"] is not None else 99)
     return results[:limit]
+
+
+def countries(engine: Engine) -> list[dict]:
+    """Per-country medians across charted cities, priciest first."""
+    by_country: dict[str, list[dict]] = {}
+    for row in engine.list_cities():
+        by_country.setdefault(row["country"], []).append(row)
+
+    out = []
+    for country, rows in by_country.items():
+        rows.sort(key=lambda r: r["score"])
+        out.append(
+            {
+                "country": country,
+                "cities": len(rows),
+                "median_score": half_up(float(np.median([r["score"] for r in rows])), 1),
+                "median_monthly": half_up(float(np.median([r["monthly"] for r in rows]))),
+                "median_salary": half_up(float(np.median([r["salary"] for r in rows]))),
+                "cheapest": rows[0]["slug"],
+                "priciest": rows[-1]["slug"],
+            }
+        )
+    return sorted(out, key=lambda c: -c["median_score"])

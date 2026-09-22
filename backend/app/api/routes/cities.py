@@ -13,6 +13,7 @@ from ...schemas import (
     CitySnapshot,
     CitySummary,
     Comparison,
+    CountrySummary,
     Household,
     HouseholdInputs,
     SalaryEquivalent,
@@ -53,6 +54,19 @@ async def list_cities(
     ceiling = max_monthly / rate if max_monthly else None
     rows = discovery.filter_cities(get_engine(), q, tier, country, ceiling, sort, order)
     return [fx.convert_summary(r, code, rate) for r in rows[offset : offset + limit]]
+
+
+@router.get("/countries", response_model=list[CountrySummary], dependencies=[Depends(static_cache)])
+async def list_countries(currency: str | None = Currency):
+    """Median cost, pay and index per country, with its cheapest and priciest charted city."""
+    code, rate = await fx.rate_for(currency)
+    rows = discovery.countries(get_engine())
+    if code == "USD":
+        return rows
+    return [
+        {**r, "median_monthly": round(r["median_monthly"] * rate), "median_salary": round(r["median_salary"] * rate)}
+        for r in rows
+    ]
 
 
 @router.get("/city/{query}", response_model=CitySnapshot, dependencies=[Depends(live_cache)])
