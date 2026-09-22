@@ -1,4 +1,5 @@
 import json
+import time
 
 from fastapi import APIRouter, Depends
 
@@ -8,13 +9,18 @@ from ..caching import static_cache
 
 router = APIRouter(tags=["meta"])
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
+STARTED = time.monotonic()
 
 
 @router.get("/health", response_model=Health)
-def health():
+async def health():
+    from ...core.store import get_store
+
     s = get_settings()
     return Health(
+        uptime_seconds=round(time.monotonic() - STARTED),
+        cache=await get_store().stats(),
         ok=True,
         version=VERSION,
         gemini=bool(s.gemini_api_key),

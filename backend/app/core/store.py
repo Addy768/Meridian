@@ -51,6 +51,13 @@ class Store:
             self._db.execute("DELETE FROM kv WHERE key = ?", (key,))
             self._db.commit()
 
+    def _stats(self) -> dict[str, int]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT substr(key, 1, instr(key, ':') - 1) AS kind, COUNT(*) FROM kv GROUP BY kind"
+            ).fetchall()
+        return {kind or "other": n for kind, n in rows}
+
     def _purge(self, older_than: float) -> int:
         with self._lock:
             cur = self._db.execute(
@@ -70,6 +77,10 @@ class Store:
 
     async def delete(self, key: str) -> None:
         await asyncio.to_thread(self._delete, key)
+
+    async def stats(self) -> dict[str, int]:
+        """Cached entries per key prefix (signals, geo, fx, session, ...)."""
+        return await asyncio.to_thread(self._stats)
 
     async def purge(self, older_than: float = 7 * 86400) -> int:
         """Drop entries that expired more than `older_than` seconds ago (stale copies are kept a while)."""

@@ -197,6 +197,8 @@ class ChatResponse(BaseModel):
 class Health(BaseModel):
     ok: bool
     version: str
+    uptime_seconds: int
+    cache: dict[str, int]
     gemini: bool
     weather_source: str
     news_source: str

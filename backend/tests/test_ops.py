@@ -23,3 +23,12 @@ def test_cache_headers(client):
     assert "max-age=3600" in client.get("/api/model").headers["cache-control"]
     assert client.get("/api/city/berlin", params={"live": False}).headers["cache-control"] == "public, max-age=300"
     assert "cache-control" not in client.get("/api/health").headers
+
+
+async def test_health_reports_cache_contents(client, memory_store):
+    await memory_store.set("geo:berlin", {"lat": 1}, ttl=None)
+    await memory_store.set("session:a", {}, ttl=60)
+    await memory_store.set("session:b", {}, ttl=60)
+    body = client.get("/api/health").json()
+    assert body["cache"] == {"geo": 1, "session": 2}
+    assert body["uptime_seconds"] >= 0 and body["version"] == "1.2.0"
