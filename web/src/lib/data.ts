@@ -17,6 +17,7 @@ import type {
   CityProfile,
   CitySnapshot,
   CitySummary,
+  CountrySummary,
   Household,
   HouseholdInputs,
   ModelInfo,
@@ -81,6 +82,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const live = {
   currencies: () => request<string[]>("/api/currencies"),
   cities: (currency: string) => request<CitySummary[]>(`/api/cities?${query({ currency })}`),
+  countries: (currency: string) => request<CountrySummary[]>(`/api/countries?${query({ currency })}`),
   city: (q: string, currency: string) => request<CitySnapshot>(`/api/city/${encodeURIComponent(q)}?${query({ currency })}`),
   household: (q: string, h: HouseholdInputs, currency: string) =>
     request<Household>(`/api/city/${encodeURIComponent(q)}/household?${query({ ...h, currency })}`),
@@ -133,6 +135,10 @@ const mock = {
   async cities(currency: string) {
     const rate = sim.rateFor(currency);
     return (await mock.summaries()).map((c) => sim.convertSummary(c, rate));
+  },
+
+  async countries(currency: string) {
+    return sim.countries(await mock.cities(currency));
   },
 
   async city(q: string, currency: string): Promise<CitySnapshot> {
@@ -227,6 +233,7 @@ async function withCurrency<T>(currency: string, call: (currency: string) => Pro
 export const data = {
   currencies: () => (api ? live.currencies() : mock.currencies()),
   cities: (currency = cur()) => withCurrency(currency, (c) => (api ? live.cities(c) : mock.cities(c))),
+  countries: (currency = cur()) => withCurrency(currency, (c) => (api ? live.countries(c) : mock.countries(c))),
   city: (q: string, currency = cur()) => withCurrency(currency, (c) => (api ? live.city(q, c) : mock.city(q, c))),
   household: (q: string, h: HouseholdInputs, currency = cur()) =>
     withCurrency(currency, (c) => (api ? live.household(q, h, c) : mock.household(q, h, c))),

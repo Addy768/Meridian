@@ -10,6 +10,7 @@ import { CATEGORY_LABEL, tierFor } from "./format";
 import type {
   Article,
   BudgetMatch,
+  CountrySummary,
   Channel,
   ChatResponse,
   CityProfile,
@@ -379,6 +380,33 @@ export function budgetFit(all: CityProfile[], h: HouseholdInputs, budget?: numbe
   else if (income !== undefined) rows.sort((a, b) => b.savings_rate! - a.savings_rate!);
   else rows.sort((a, b) => (a.income_share ?? 99) - (b.income_share ?? 99));
   return rows.slice(0, limit);
+}
+
+// ---- countries (mirrors discovery.countries) ------------------------------------
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+export function countries(cities: CitySummary[]): CountrySummary[] {
+  const groups = new Map<string, CitySummary[]>();
+  for (const c of cities) groups.set(c.country, [...(groups.get(c.country) ?? []), c]);
+  return [...groups.entries()]
+    .map(([country, rows]) => {
+      const sorted = [...rows].sort((a, b) => a.score - b.score);
+      return {
+        country,
+        cities: rows.length,
+        median_score: round(median(rows.map((r) => r.score)), 1),
+        median_monthly: Math.round(median(rows.map((r) => r.monthly))),
+        median_salary: Math.round(median(rows.map((r) => r.salary))),
+        cheapest: sorted[0].slug,
+        priciest: sorted[sorted.length - 1].slug,
+      };
+    })
+    .sort((a, b) => b.median_score - a.median_score);
 }
 
 // ---- salary equivalence (mirrors backend/app/domain/equivalence.py) -------------

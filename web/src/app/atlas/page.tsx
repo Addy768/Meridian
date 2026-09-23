@@ -8,7 +8,8 @@ import { Panel, Skeleton } from "@/components/Panel";
 import { Constellation } from "@/components/atlas/Constellation";
 import { SaveButton } from "@/components/SaveButton";
 import { TIER, pad } from "@/lib/format";
-import { useCities, useMoney } from "@/lib/hooks";
+import { useAsync, useCities, useMoney } from "@/lib/hooks";
+import { data } from "@/lib/data";
 import { usePrefs } from "@/lib/prefs";
 import type { Tier } from "@/lib/types";
 
@@ -29,7 +30,10 @@ export default function AtlasPage() {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("index-desc");
   const [savedOnly, setSavedOnly] = useState(false);
-  const { shortlist } = usePrefs();
+  const { shortlist, currency } = usePrefs();
+  const [country, setCountry] = useState("");
+  const { data: countries } = useAsync(() => data.countries(currency), [currency]);
+  const countryStats = countries?.find((c) => c.country === country);
 
   // The star map needs width; phones start on the list
   useEffect(() => {
@@ -40,7 +44,7 @@ export default function AtlasPage() {
     if (!cities) return [];
     const n = q.trim().toLowerCase();
     const list = cities.filter(
-      (c) => tiers.has(c.tier) && (!n || c.name.toLowerCase().includes(n)) && (!savedOnly || shortlist.includes(c.slug)),
+      (c) => tiers.has(c.tier) && (!n || c.name.toLowerCase().includes(n)) && (!savedOnly || shortlist.includes(c.slug)) && (!country || c.country === country),
     );
     const by: Record<Sort, (a: (typeof list)[0], b: (typeof list)[0]) => number> = {
       "index-desc": (a, b) => b.score - a.score,
@@ -50,7 +54,7 @@ export default function AtlasPage() {
       name: (a, b) => a.city.localeCompare(b.city),
     };
     return [...list].sort(by[sort]);
-  }, [cities, tiers, q, sort, savedOnly, shortlist]);
+  }, [cities, tiers, q, sort, savedOnly, shortlist, country]);
 
   const highlight = useMemo(() => new Set(filtered.map((c) => c.slug)), [filtered]);
 
@@ -114,6 +118,24 @@ export default function AtlasPage() {
           >
             ★ Saved {shortlist.length > 0 && `(${shortlist.length})`}
           </button>
+          <select
+            value={country}
+            onChange={(e) => setCountry(e.target.value)}
+            aria-label="Country"
+            className="hud glass h-10 max-w-48 rounded-sm px-3 outline-none"
+          >
+            <option value="" className="bg-void">
+              All countries
+            </option>
+            {(countries ?? [])
+              .map((c) => c.country)
+              .sort()
+              .map((c) => (
+                <option key={c} value={c} className="bg-void">
+                  {c}
+                </option>
+              ))}
+          </select>
           {view === "index" && (
             <select
               value={sort}
@@ -130,6 +152,22 @@ export default function AtlasPage() {
           )}
           <span className="hud ml-auto">{filtered.length} shown</span>
         </div>
+
+        {countryStats && (
+          <div className="mt-6 grid grid-cols-2 gap-y-4 sm:grid-cols-4">
+            {[
+              ["Cities charted", String(countryStats.cities)],
+              ["Median index", countryStats.median_score.toFixed(1)],
+              ["Median monthly", money(countryStats.median_monthly)],
+              ["Median take-home", money(countryStats.median_salary)],
+            ].map(([label, value]) => (
+              <div key={label} className="border-l border-edge pl-4">
+                <p className="hud">{label}</p>
+                <p className="mt-1 text-2xl font-medium tabular-nums">{value}</p>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="mt-6">
           {error && <p className="text-high">Atlas unavailable: {error}</p>}

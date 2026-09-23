@@ -14,6 +14,16 @@ export interface CitySummary {
   salary: number;
 }
 
+export interface CountrySummary {
+  country: string;
+  cities: number;
+  median_score: number;
+  median_monthly: number;
+  median_salary: number;
+  cheapest: string;
+  priciest: string;
+}
+
 export interface SimilarCity extends CitySummary {
   similarity: number;
 }

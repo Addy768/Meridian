@@ -76,3 +76,13 @@ describe("guide parsing", () => {
     });
   });
 });
+
+describe("countries", () => {
+  it("groups every city exactly once", () => {
+    const summaries = profiles.map(sim.summarize);
+    const rows = sim.countries(summaries);
+    expect(rows.reduce((n, r) => n + r.cities, 0)).toBe(160);
+    const canada = rows.find((r) => r.country === "Canada")!;
+    expect(canada.cheapest).not.toBe(canada.priciest);
+  });
+});
