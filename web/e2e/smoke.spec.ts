@@ -67,3 +67,11 @@ test("unknown city shows a helpful page", async ({ page }) => {
   await page.goto("/city/atlantis");
   await expect(page.getByRole("heading", { name: "Off the map" })).toBeVisible();
 });
+
+test("compare can swap sides", async ({ page }) => {
+  await page.goto("/compare?a=toronto-canada&b=lisbon-portugal");
+  await expect(page.getByText(/Life in Lisbon runs/)).toBeVisible();
+  await page.getByRole("button", { name: "Swap the two cities" }).click();
+  await expect(page).toHaveURL(/a=lisbon-portugal&b=toronto-canada/);
+  await expect(page.getByText(/Life in Toronto runs/)).toBeVisible();
+});

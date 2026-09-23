@@ -79,6 +79,10 @@ function CompareView() {
     router.replace(`/compare?${next}`);
   };
 
+  const swap = () => {
+    if (a && b) router.replace(`/compare?a=${b}&b=${a}`);
+  };
+
   const left = useSide({ slug: a, onPick: (s) => set("a", s), label: "First city" });
   const right = useSide({ slug: b, onPick: (s) => set("b", s), label: "Second city" });
   const A = left.city;
@@ -113,6 +117,9 @@ function CompareView() {
             <>
               <span className="hud">Δ index</span>
               <span className="text-3xl font-medium tabular-nums">{Math.abs(A.index.score - B.index.score).toFixed(1)}</span>
+              <button onClick={swap} className="hud mt-2 hover:!text-ice" aria-label="Swap the two cities">
+                ⇄ Swap
+              </button>
             </>
           ) : (
             <span className="hud">vs</span>
