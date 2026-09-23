@@ -15,6 +15,7 @@ import { WeatherReadout } from "@/components/city/WeatherReadout";
 import { NewsChannels } from "@/components/city/NewsChannels";
 import { LookAlikes } from "@/components/city/LookAlikes";
 import { SaveButton } from "@/components/SaveButton";
+import { ShareButton } from "@/components/ShareButton";
 import { data } from "@/lib/data";
 import { TIER, pad, sentimentTone } from "@/lib/format";
 import { useAsync, useMoney } from "@/lib/hooks";
@@ -132,6 +133,10 @@ export default function CityPage() {
                 Compare ⇄
               </Link>
               <SaveButton slug={city.slug} city={city.city} />
+              <ShareButton
+                title={`${city.city} on Meridian`}
+                text={`${city.city}: Meridian Index ${city.index.score.toFixed(1)}, about ${money(city.monthly)} a month for one adult.`}
+              />
               <a href="#budget" className="hud rounded-sm px-4 py-2.5 transition hover:!text-ice">
                 Build my budget ↓
               </a>
