@@ -9,6 +9,7 @@ import { Constellation } from "@/components/atlas/Constellation";
 import { SaveButton } from "@/components/SaveButton";
 import { TIER, pad } from "@/lib/format";
 import { useAsync, useCities, useMoney } from "@/lib/hooks";
+import { downloadCsv, toCsv } from "@/lib/csv";
 import { data } from "@/lib/data";
 import { usePrefs } from "@/lib/prefs";
 import type { Tier } from "@/lib/types";
@@ -57,6 +58,20 @@ export default function AtlasPage() {
   }, [cities, tiers, q, sort, savedOnly, shortlist, country]);
 
   const highlight = useMemo(() => new Set(filtered.map((c) => c.slug)), [filtered]);
+
+  const exportCsv = () => {
+    const rows = filtered.map((c) => ({ ...c, power: (c.salary / c.monthly).toFixed(2) }));
+    const csv = toCsv(rows, [
+      ["city", "City"],
+      ["country", "Country"],
+      ["score", "Meridian Index"],
+      ["tier", "Tier"],
+      ["monthly", `Monthly cost (${currency})`],
+      ["salary", `Take-home (${currency})`],
+      ["power", "Purchasing power"],
+    ]);
+    downloadCsv(`meridian-atlas-${currency.toLowerCase()}.csv`, csv);
+  };
 
   const toggleTier = (t: Tier) =>
     setTiers((s) => {
@@ -151,6 +166,9 @@ export default function AtlasPage() {
             </select>
           )}
           <span className="hud ml-auto">{filtered.length} shown</span>
+          <button onClick={exportCsv} disabled={!filtered.length} className="hud hover:!text-ice disabled:opacity-30">
+            ↓ CSV
+          </button>
         </div>
 
         {countryStats && (
