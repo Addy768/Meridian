@@ -111,6 +111,11 @@ export function HouseholdConsole({ slug }: { slug: string }) {
           </dl>
         )}
         {error && <p className="mt-4 text-sm text-high">{error}</p>}
+        {result && (
+          <button onClick={() => window.print()} className="hud no-print mt-5 hover:!text-ice">
+            ⎙ Print this budget
+          </button>
+        )}
         {fromGuide && sameHousehold(fromGuide.inputs, inputs) && (
           <p className="hud mt-5 !text-glow">● Set by the guide from your description</p>
         )}

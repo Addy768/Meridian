@@ -112,3 +112,44 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Printing a city page gives a clean, ink-friendly budget sheet */
+@media print {
+  html,
+  body {
+    background: white !important;
+    color: #111 !important;
+  }
+  canvas,
+  header,
+  nav,
+  form,
+  [aria-live],
+  .no-print {
+    display: none !important;
+  }
+  .glass {
+    background: white !important;
+    border-color: #ccc !important;
+    backdrop-filter: none !important;
+    break-inside: avoid;
+  }
+  .glow-text {
+    text-shadow: none !important;
+  }
+  .hud,
+  .text-haze,
+  .text-dim {
+    color: #555 !important;
+  }
+  .text-ice,
+  .rise {
+    color: #111 !important;
+    animation: none !important;
+  }
+  * {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
