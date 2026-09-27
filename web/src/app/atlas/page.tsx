@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { Tunnel } from "@/gl/Tunnel";
+import { Tunnel } from "@/gl";
 import { Panel, Skeleton } from "@/components/Panel";
 import { Constellation } from "@/components/atlas/Constellation";
 import { SaveButton } from "@/components/SaveButton";

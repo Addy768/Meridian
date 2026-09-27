@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
-import { Tunnel } from "@/gl/Tunnel";
+import { Tunnel } from "@/gl";
 import { CitySearch } from "@/components/CitySearch";
 import { IndexRing } from "@/components/IndexRing";
 import { Panel, Skeleton } from "@/components/Panel";

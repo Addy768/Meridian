@@ -1,6 +1,6 @@
 "use client";
 
-import { Tunnel } from "@/gl/Tunnel";
+import { Tunnel } from "@/gl";
 import { Panel, Skeleton } from "@/components/Panel";
 import { Reveal } from "@/components/Reveal";
 import { data } from "@/lib/data";

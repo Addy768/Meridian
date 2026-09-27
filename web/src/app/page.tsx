@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { Tunnel } from "@/gl/Tunnel";
+import { Tunnel } from "@/gl";
 import { Reveal } from "@/components/Reveal";
 import { CitySearch } from "@/components/CitySearch";
 import { Corners } from "@/components/Panel";

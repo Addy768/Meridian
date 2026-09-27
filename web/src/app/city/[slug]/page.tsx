@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Tunnel } from "@/gl/Tunnel";
+import { Tunnel } from "@/gl";
 import { Panel, Skeleton } from "@/components/Panel";
 import { Reveal } from "@/components/Reveal";
 import { Orbit } from "@/components/city/Orbit";
