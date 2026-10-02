@@ -112,7 +112,7 @@ backend/app/
 - **Household** — bedrooms from family size, rent interpolated between 1- and 3-bed prices, amortised mortgage + upkeep, OECD equivalence scale for food, childcare only for under-sixes, cars replace transit passes.
 - **Guide** — sessions persist 7 days, 20 messages/min per IP, Gemini structured output; off-atlas estimates must geocode to a real place and pass plausibility checks anchored to the country's charted prices.
 
-Quality gates: `ruff check app tests`, `ruff format --check app tests`, `pytest` (58 tests, no network needed). CI runs these plus the web typecheck and build.
+Quality gates: `ruff check app tests`, `ruff format --check app tests`, `pytest` (550 tests including budget invariants across every city, no network needed). CI runs these plus the web typecheck and build.
 
 ## Structure
 
@@ -128,6 +128,8 @@ backend/
   data/cities.csv     160 cities × 55 prices (USD)
   artifacts/          trained model + metrics
 ```
+
+More: [Architecture](docs/ARCHITECTURE.md) · [Deploy](docs/DEPLOY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 Figures are planning estimates from crowd-sourced prices, not quotes.
 
